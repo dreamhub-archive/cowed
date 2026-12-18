@@ -21,26 +21,28 @@ mob/character_handling
 			selector_class.loc = class
 			var
 				player/P = client.player
-				list/L = list(
-				"character_handling.txtName.text" = src.name,
-				"character_handling.radGenderM.is-checked" = (gender == MALE ? "true":"false"),
-				"character_handling.radGenderF.is-checked" = (gender == FEMALE ? "true":"false"),
-				"character_handling.grdKingdoms.cells" = "[game.kingdoms.len]",
-				"character_handling.grdKingdoms.size" = "[(game.kingdoms.len * 36) + 48]x36",
-				"character_handling.grdNames.cells" = "[P && P.recentNames ? "1x[P.recentNames.len]" : "0x0"]",
-				"character_handling.grdBranches.is-visible" = (kingdom ? "true" : "false"),
-				"character_handling.lblBranch.is-visible" = (kingdom ? "true" : "false"),
-				"character_handling.lblBranch1.is-visible" = (kingdom ? "true" : "false"),
-				"character_handling.grdClasses.is-visible" = (branch ? "true" : "false"),
-				"character_handling.lblClass.is-visible" = (branch ? "true" : "false"),
-				"character_handling.lblClass1.is-visible" = (branch ? "true" : "false"),
-				"character_handling.btnCreate.is-disabled" = (!kingdom || !branch || !class ? "true" : "false"),
-				"character_handling.btnSpectate.is-disabled" = (!kingdom ? "true" : "false"),
-				"character_handling.btnCreate.command" = "byond://?src=\ref[src];cmd=create",
-				"character_handling.btnSpectate.command" = "byond://?src=\ref[src];cmd=spectate",
-				"character_handling.radGenderM.command" = "byond://?src=\ref[src];cmd=genderM",
-				"character_handling.radGenderF.command" = "byond://?src=\ref[src];cmd=genderF",
-			)
+				list
+					recent_names = P.GetRecentNames()
+					L = list(
+					"character_handling.txtName.text" = src.name,
+					"character_handling.radGenderM.is-checked" = (gender == MALE ? "true":"false"),
+					"character_handling.radGenderF.is-checked" = (gender == FEMALE ? "true":"false"),
+					"character_handling.grdKingdoms.cells" = "[game.kingdoms.len]",
+					"character_handling.grdKingdoms.size" = "[(game.kingdoms.len * 36) + 48]x36",
+					"character_handling.grdNames.cells" = "[recent_names ? "1x[recent_names.len]" : "0x0"]",
+					"character_handling.grdBranches.is-visible" = (kingdom ? "true" : "false"),
+					"character_handling.lblBranch.is-visible" = (kingdom ? "true" : "false"),
+					"character_handling.lblBranch1.is-visible" = (kingdom ? "true" : "false"),
+					"character_handling.grdClasses.is-visible" = (branch ? "true" : "false"),
+					"character_handling.lblClass.is-visible" = (branch ? "true" : "false"),
+					"character_handling.lblClass1.is-visible" = (branch ? "true" : "false"),
+					"character_handling.btnCreate.is-disabled" = (!kingdom || !branch || !class ? "true" : "false"),
+					"character_handling.btnSpectate.is-disabled" = (!kingdom ? "true" : "false"),
+					"character_handling.btnCreate.command" = "byond://?src=\ref[src];cmd=create",
+					"character_handling.btnSpectate.command" = "byond://?src=\ref[src];cmd=spectate",
+					"character_handling.radGenderM.command" = "byond://?src=\ref[src];cmd=genderM",
+					"character_handling.radGenderF.command" = "byond://?src=\ref[src];cmd=genderF",
+				)
 			if(src.kingdom != src.old_kingdom)
 				L["character_handling.grdBranches.cells"] = "[kingdom ? kingdom.children.len : 0]"
 				L["character_handling.grdClasses.cells"] = "0"
@@ -87,9 +89,9 @@ mob/character_handling
 			src.old_kingdom = src.kingdom
 			src.old_branch = src.branch
 
-			if(P && P.recentNames && P.recentNames.len)
+			if(recent_names && recent_names.len)
 				var/i = 0
-				for(var/name in P.recentNames)
+				for(var/name in recent_names)
 					src << output("<a href=\"byond://?src=\ref[src];cmd=name;name=[++i]\">[name]</a>", "character_handling.grdNames:1,[i]")
 		/*Kingdom2Text(kingdom)
 			switch(kingdom)
@@ -120,8 +122,8 @@ mob/character_handling
 
 		var/player/P = client.player
 		if(P)
-			src.gender = P.gender || MALE
-			src.name = P.character_name || src.key
+			src.gender = P.GetVariable("gender") || MALE
+			src.name = P.GetVariable("name") || src.key
 			//if(!(name in names)) names += name
 
 			client.images += selector_kingdom
@@ -139,6 +141,9 @@ mob/character_handling
 			if(. == 2)
 				alert(src, "Sorry; this name has already been taken!")
 				return
+			if(. == 3)
+				alert(src, "Your name must consist of a first and last name.")
+				return
 			if(!.)
 				var/mob/observer/N = new(Locate(kingdom._x, kingdom._y, kingdom, kingdom._z), force_am = 1)
 				N.name = src.name
@@ -154,6 +159,9 @@ mob/character_handling
 			if(. == 2)
 				alert(src, "Sorry; this name has already been taken!")
 				return
+			if(. == 3)
+				alert(src, "Your name must consist of a first and last name.")
+				return
 			if(!.)
 				RemoveImages()
 				if(class) class.Invoke(src)
@@ -161,9 +169,10 @@ mob/character_handling
 			var
 				name = text2num(href_list["name"])
 				player/P = client.player
-			if(name > 0 && P && P.recentNames && P.recentNames.len >= name)
-				winset(src, null, list2params(list("character_handling.txtName.text" = P.recentNames[name])))
-				src.name = P.recentNames[name]
+				list/recent_names = P ? P.GetRecentNames() : null
+			if(name > 0 && P && recent_names && recent_names.len >= name)
+				winset(src, null, list2params(list("character_handling.txtName.text" = recent_names[name])))
+				src.name = recent_names[name]
 		else if(href_list["cmd"] == "genderF")
 			src.gender = FEMALE
 		else if(href_list["cmd"] == "genderM")
@@ -171,30 +180,26 @@ mob/character_handling
 	proc
 		CheckName()
 			var
-				name = winget(src, "character_handling.txtName", "text")
-				t_name = trimAll(name)
-			if(!t_name || t_name == " ") return 1
+				name = trimAll(winget(src, "character_handling.txtName", "text"))
+			if(!name || name == " ") return 1
 			if((name in names)) return 2
+			if(!findtext(name, " ")) return 3
 
 			src.name = name
 
 			var/player/P = client.player
 			if(P)
-				P.character_name = name
-				P.gender = src.gender
+				P.SetVariable("name", name)
+				P.SetVariable("gender", src.gender)
 
-				if(!P.recentNames) P.recentNames = new/list()
-				if(!(name in P.recentNames))
-					P.recentNames += name
-					P.recentNames = BubbleSort(P.recentNames)
-
-					if(P.recentNames.len > 32) P.recentNames -= P.recentNames[1]
+				P.AddRecentName(name)
 			return 0
 		RemoveImages()
 			client.images -= selector_kingdom
 			client.images -= selector_branch
 			client.images -= selector_class
 			RemoveClassImages()
+			for(var/I in client.images) client.images -= I
 	/*Topic(href, href_list[])
 		if(!chosen)
 			if("name" in href_list)

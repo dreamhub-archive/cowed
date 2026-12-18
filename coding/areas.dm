@@ -7,9 +7,9 @@ area
 			FLAG_STREAM = 2
 		music_flags = FLAG_STREAM
 	Entered(mob/M)
-		if(ismob(M) && M.client && M.client.player)
+		if(music && ismob(M) && M.client && M.client.player)
 			var/player/P = M.client.player
-			if(!P || !P.music) return
+			if(!P || !P.GetVariable("music")) return
 
 			if(M.music && !src.music) M << sound(null, channel = 4)
 			if(M.music != src.music)

@@ -3,124 +3,46 @@ world
 	view = "15x17"
 	hub = "Cowed.Cowed"
 	hub_password = "ite7mpz6AaG9zTEm"
+	tick_lag = 0.5
 	cache_lifespan = 0
 	mob = /mob/character_handling
 	turf = /turf/underground/dirtwall
 	area = /area/darkness/underground
 	New()
-		if(world.port) world.log = file("data/logs/world_log_" + time2text(world.realtime, "DD_MM_YY") + ".txt")
-		chat_log = file("data/logs/chat_log_" + time2text(world.realtime, "DD_MM_YY") + ".htm")
-		LoadCkey2Key()
-		admin = new/global_admin
+		if(world.port)
+			world.log = null
+			world.log = file("data/logs/world_log_" + time2text(world.realtime, "DD_MM_YY") + ".txt")
+
+		LoadSettings() //loads the settings file
+		if(settings["use_mysql"] == 1) MySQL.Open() //connect to MySQL if the settings file says so
+
+		admin = new/admin
 		update_status()
 		. = ..()
-		LoadCowed()
 
 		Month = rand(8, 12)
 		Day = rand(1, 30)
 		Hour = rand(12, 16)
-		if(1 || !world.port)
-			gametype = "normal" //testing
-			game.Start()
-		else
-		//	gametype = "normal" //event
-		//	game.Start()
-		//	return
-
-			//game hasn't started yet; let's wait for players
-			var/client/C
-			do
-				for(C)
-					if(C.inactivity >= 190) continue
-					//if(C.ckey == "androiddata") continue
-					break
-				sleep(100)
-			while(!C)
-
-			//start a vote; 2 seconds afterward refresh all players' browser windows
-			/*spawn(20)
-				for(var/mob/character_handling/M in world)
-					if(M.chosen) M.Display2()*/
-			var/vote_data/result = vote_system.Query("Which mode would you like to play?", list("normal", "kingdoms", "peasants", "premade")) //after 20 seconds, start vote
-			if(gametype || result.aborted) //admin must've overridden the vote; abort
-				return
-
-			if(result.tie) //tie: pick one at random and go with it
-				var/list/tie_data = new/list()
-				for(var/i in result.tie_list) tie_data += gametypes[i]
-				send_message(world, "<b>Tie!</b> between [dd_list2text(tie_data, "; ")]...", 3)
-
-			//announce the game mode
-			send_message(world, "Result: <b>[uppertext(copytext(gametypes[result.winner], 1, 2))][copytext(gametypes[result.winner], 2)]</b>", 3)
-			/*if(result.winner == 3) //peasants -> premade
-				result.winner = 4
-				send_message(world, "<b>Game mode changed to \"premade\"!</b>")*/
-
-			//set the game mode and start the game off
-			gametype = gametypes[result.winner]
-			game.Start()
-
-			//refresh the browser screen for all players (again)
-			//for(var/mob/character_handling/M in world) if(M.chosen) M.Display2()
 
 		spawn(10)
 			map_loaded = 1
 
 			//update the scores of those that have just joined us
 			for(var/player/P in global.admin.players)
-				if(P.activity == -1 || P.activity <= world.realtime + 3000)
+				var/activity = P.GetVariable("activity")
+				if(activity == -1 || activity <= world.realtime + 3000)
 					spawn P.UpdateScore()
+
+		game.Start()
 
 		// Berry Effects
 		Random_Berry_Effects() // New Berry system
 
 		berries = Make_Berry_Book()
-
-/*		var/bbeff = pick(effects)
-		bbeffect=bbeff
-		effects-=bbeff
-		var/rbeff = pick(effects)
-		rbeffect=rbeff
-		effects-=rbeff
-		var/ybeff = pick(effects)
-		ybeffect=ybeff
-		effects-=ybeff
-		var/blbeff = pick(effects)
-		blbeffect=blbeff
-		effects-=blbeff
-		var/wbeff = pick(effects)
-		wbeffect=wbeff
-		effects-=wbeff
-		berries={"
-<title>Berrys</title>
-<body>
-<STYLE>BODY{font: 12pt 'Papyrus', sans-serif; color:black}</STYLE>
-<table cellpadding="0" cellspacing="0" border="0" can_resize=1 can_minimize=0 align="center">
-<td>
-<center>
-<b><u>Berries</u></b></br>
-</br>
-Berry  -  Effect</br>
-</br>
-Red Berry  -  [rbeffect]</br>
-Black Berry  -  [blbeffect]</br>
-Blue Berry  -  [bbeffect]</br>
-Yellow Berry  -  [ybeffect]</br>
-White Berry  -  [wbeffect]</br>
-</td>
-</table>
-</body>
-</html>
-"}*/
 	Del()
 		dta_shutdown = 1
 
-		//auto-expire round-expiration bans
-		for(var/player/P in global.admin.players)
-			for(var/player_punishment/W in P.punishments)
-				if(W.expiration_rounds > 0)
-					W.expiration_rounds--
-					W.AutoExpire()
+		admin.FlushLogs()
 
 		for(var/mob/M in world)
 			if(M.client)
@@ -134,10 +56,57 @@ White Berry  -  [wbeffect]</br>
 				if(net_worth > 0) M.score_Add("taxes", net_worth)
 		del admin
 
-		SaveCowed()
-		SaveCkey2Key()
-		chat_log << "<b><font color=WHITE size=3>ROUND END</font><br />"
+		admin.AddChatLog("<font color=\"#00CC00\">Server</font>", "N/A", "Repop!", "gmsay")
 		return ..()
+	Topic(T, Addr, master = 0)
+		var/pos = findtext(T, ":")
+		if(!pos) return ..()
+		var
+			auth = copytext(T, 1, pos)
+		if(auth != "099b3a8cf434eb43a1b889d1651c4a731509902b")
+			return 0
+
+		T = copytext(T, pos + 1)
+		pos = findtext(T, ":")
+		var
+			command = copytext(T, 1, pos)
+		T = copytext(T, pos + 1)
+		switch(command)
+			if("announce")
+				pos = findtext(T, "~")
+				var/name
+				if(pos)
+					name = copytext(T, 1, pos)
+					T = copytext(T, pos + 1)
+				else //use default
+					name = "<font color=\"#AA0000\">Server</font>"
+
+				send_message(world, "<center><big><b><font color = blue> [name] Announces <br>[T]", 3)
+				return 1
+			if("ooc")
+				pos = findtext(T, "~")
+				var/name
+				if(pos)
+					name = copytext(T, 1, pos)
+					T = copytext(T, pos + 1)
+				else //use default
+					name = "<font color=\"#AA0000\">Server</font>"
+
+				var/output_all = 0
+				. = "<font color=\"#484848\"><strong>"
+				if(text2ascii(T, 1) == 126)
+					. += "<font color=\"#764848\">\[S\]</font> "
+					T = copytext(T, 2)
+				if(text2ascii(T, 1) == 59)
+					output_all = 1
+					T = copytext(T, 2)
+				. += "OOC: [name]</strong>: [html_encode(T)]"
+
+				if(output_all) send_message(world, ., 3)
+				else send_message(world, ., 2)
+				admin.AddChatLog("<font color=\"#00CC00\">Server</font>", name, html_encode(T), "ooc")
+				return 1
+			else return -1
 	proc
 		update_status()
 			world.name = "Cowed v[GAME_VERSION]"
@@ -145,11 +114,16 @@ White Berry  -  [wbeffect]</br>
 			var/count = 0
 			for(var/client/C) if(C.key) count++
 			. += "[count]"
-			if(max_players > 0) . += "/[max_players] players"
-			else if(max_players == 0) . += " admins | Maintenance Mode"
+			if(("max_players" in settings) && settings["max_players"] == 0) . += " admins | Maintenance Mode"
+			if(settings["max_players"] > 0) . += "/[settings["max_players"]] players"
 			else . += " players"
-			if(world.host || hostkey) . += " | Host: <a href=\"http://www.byond.com/members/[ckey(world.host) || ckey(hostkey)]\">[world.host || hostkey]</a>"
-			if(status_message) . += " | [status_message]"
+
+			var/host = world.host || settings["host"]
+			if(host)
+				. += " | Host: "
+				if(dd_hasprefix(host, "http://")) . += "<a href=\"[host]\">[("host_name" in settings) ? settings["host_name"] : host]</a>"
+				else . += "<a href=\"http://www.byond.com/members/[ckey(world.host) || ckey(settings["host"])]\">[world.host || settings["host"]]</a>"
+			if(settings["status_message"]) . += " | [settings["status_message"]]"
 			world.status = .
 
 fake_client
@@ -158,7 +132,7 @@ fake_client
 		key
 		ckey
 	New(key)
-		src.name = key
+		src.name = admin.GetBYONDKey(key)
 		src.key = src.name
 		src.ckey = ckey(key)
 	proc
@@ -180,47 +154,9 @@ proc
 			if(istext(ckey))
 				. += .[ckey]
 				. -= ckey
-	LoadCowed()
-		var/savefile/F = new("cowed.sav")
-		F["/settings/max_players"] >> max_players
-		if(max_players == null) max_players = -1
-		F["/settings/hostkey"] >> hostkey
-		F["/settings/status"] >> status_message
-		F["/admin_assoc"] >> admin_assoc
-		F = null
-
-		F = new("books.sav")
-		F["/books"] >> books
-
-		F = new("trekdoors.sav")
-		for(var/obj/trekdoor/O in world)
-			F.cd = "/[O.x]_[O.y]_[O.z]"
-			O.Read(F)
-	SaveCowed()
-		var/savefile/F = new("cowed.sav")
-		F["/settings/max_players"] << max_players
-		F["/settings/hostkey"] << hostkey
-		F["/settings/status"] << status_message
-		F["/admin_assoc"] << admin_assoc
-		F = null
-
-		F = new("books.sav")
-		F["/books"] << books
-
-		if(fexists("trekdoors.sav")) fdel("trekdoors.sav")
-		F = new("trekdoors.sav")
-		for(var/obj/trekdoor/O in world)
-			F.cd = "/[O.x]_[O.y]_[O.z]"
-			O.Write(F)
-	LoadCkey2Key()
-		var/savefile/F = new("dta_ckey2key.sav")
-		F >> dta_ckey2key
-	SaveCkey2Key()
-		var/savefile/F = new("dta_ckey2key.sav")
-		F << dta_ckey2key
 
 var
-	gametype
+	infection_mode = 0
 	berries = "" //information on berries; put in healers' book automatically
 	list
 		bans
@@ -229,17 +165,16 @@ var
 		muted_ooc
 		jailed //jailed players
 		admins
-		admin_assoc
-		books
+		//books
 		tmp
 			admin_pms
 			gametypes = list("normal", "kingdoms", "peasants", "premade", "weregoat")
-			developers = list("androiddata", "levian", "14mrh4x0r", "androidlore", "w12w", "lyndonarmitage1","tomeno","noscopetoolbox")//list("oasiscircle", "androiddata", "levian", "14mrh4x0r") //list of hard-coded sadmins (can't be removed)
-			//custom_music = list('sounds/music/data1.ogg', 'sounds/music/data2.ogg', 'sounds/music/data3.ogg', 'sounds/music/data4.ogg', 'sounds/music/data5.ogg')
-			//custom_music = list('crossing.ogg', 'digsite.ogg', 'godmachine.ogg', 'godroom.ogg')
-			custom_music = list('empire.ogg', 'zeelich.ogg', 'futurama2.ogg', 'futurama_ahhh.ogg', 'futurama_rhell.ogg', 'swamp.ogg', 'swamp2.ogg', 'llament.ogg', 'rollercoaster.ogg', 'kateboat.ogg')
+			developers = list("androiddata", "androidlore", "reinemans", "w12w")
 			fonts = list('interface/fonts/PAPYRUS.TTF', 'interface/fonts/MinionPro.otf')
 			MapObjectsByZ
+			clients = new/list()
+			delayed_sounds
+	oocon = 1
 	adminhelp = TRUE //if set, adminhelp verb can be used to call for assistance
 	Month
 	Day
@@ -250,9 +185,6 @@ var
 		weregoat_cow
 		weregoat/weregoat_goat
 	music
-	max_players = -1 //-1 = infinite, 0 = lockdown, >0 = limit
-	hostkey
-	status_message
 
 	//berries
 	bbeffect=""
@@ -264,7 +196,7 @@ var
 	//worldz = 1
 	abandon_mob = TRUE
 	map_loaded = FALSE
-	global_admin/admin
+	admin/admin
 	dta_shutdown = 0
 
 	undergroundz

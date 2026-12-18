@@ -9,10 +9,12 @@ obj/family/farnsworth
 			item/misc/orbs/orb
 			obj/family/farnsworth/invention/invention
 		New()
-			.=..()
-			for(var/obj/family/farnsworth/invention/I in view(src))
-				invention = I // Link up with something
-				break
+			. = ..()
+			if(!invention)
+				for(var/obj/family/farnsworth/invention/I in view(src))
+					invention = I // Link up with something
+					I.controls = src
+					break
 		MouseDropped(item/misc/orbs/I)
 			if(istype(I) && !orb &&  (usr in range(1, src)) && !usr.restrained() && (I in usr.contents))
 				I.Move(src, forced = 1)
@@ -77,6 +79,12 @@ obj/family/farnsworth
 				M<<"\blue <tt>You flick the lightswitch.</tt>"
 
 	invention
+		var
+			obj/family/farnsworth/controller/controls
+		New()
+			.=..()
+			controls = locate() in view(src)
+			if(controls) controls.invention = src
 		proc
 			activate(mob/M)
 
@@ -140,17 +148,50 @@ obj/family/farnsworth
 					B.name = "waterstone- '[id]'"
 
 				Enchant_Mob()
-					for(var/mob/M in src.loc)
-						if(!M.isMonster && M.key && !M.ActionLock("spell_luminosity"))
-							var/init = M.icon
-							M.icon = 'icons/CowGlow.dmi'
-							M.ActionLock("spell_luminosity",600)
-							M<<"<tt>You develop a healthy glow...</tt>"
-							spawn(600)
-								if(M)
-									M.icon = init
-									M<<"<tt>Your glow fades away...</tt>"
-
+					var/mob/M = locate() in src.loc
+					if(!controls || !istype(controls.orb) || !M) return
+					switch(controls.orb.type)
+						if(/item/misc/orbs/Blue_Orb, /item/misc/orbs/Red_Orb) //glow
+							if(!M.isMonster && M.state == "alive" && M.key && !M.ActionLock("spell_luminosity"))
+								var/init = M.icon
+								M.icon = 'icons/CowGlow.dmi'
+								M.ActionLock("spell_luminosity", 600)
+								M.show_message("<tt>You develop a healthy glow...</tt>")
+								spawn(600)
+									if(M)
+										M.icon = init
+										M.show_message("<tt>Your glow fades away.</tt>")
+						if(/item/misc/orbs/Yellow_Orb) //heal
+							if(M.icon_state == "ghost" || M.corpse)
+								M.HP = min(M.MHP, M.HP + rand(25, 100))
+								M.show_message("<tt>You feel a burning sensation in your body.</tt>")
+						if(/item/misc/orbs/Orange_Orb) //revive
+							if(M.corpse && M.icon == 'icons/Cow.dmi')
+								M.revive()
+								M.show_message("<tt>The device has brought you back to life!</tt>")
+						if(/item/misc/orbs/Green_Orb) //revive as undead minion
+							if(M.corpse)
+								var/key = M.key ? M.key : M.corpse.key
+								if(key)
+									M.revive()
+									if(M.icon == 'icons/Cow.dmi')
+										if(prob(90))
+											if(M.icon == 'icons/Cow.dmi') M.icon = 'icons/Zombie.dmi'
+										else
+											M.icon = 'icons/Skeleton.dmi'
+											M.state = "skeleton"
+									M.show_message("<tt>The device has brought you back as an undead minion!</tt>")
+						if(/item/misc/orbs/Frog_Orb)
+							if(M.corpse)
+								var/key = M.key ? M.key : M.corpse.key
+								if(key)
+									M.revive()
+									if(M.icon == 'icons/Cow.dmi')
+										M.icon = 'icons/GhostCorporeal.dmi'
+										M.state = "ghost"
+										M.UpdateClothing()
+										M.learn_spell(/spell/ghost, 1)
+									M.show_message("<tt>The device has brought you back as an undead ghost!</tt>")
 		portal
 			name="Portal Grabber"
 			density = 1
@@ -160,12 +201,7 @@ obj/family/farnsworth
 			var
 				on = 0
 				obj/portal/portal
-				obj/family/farnsworth/controller/controls
 				count = 0
-			New()
-				.=..()
-				controls = locate() in view(src)
-				if(controls) controls.invention = src
 			activate(mob/M)
 				if(!on)
 					M.show_message("\blue <tt>You activate the [src].</tt>")

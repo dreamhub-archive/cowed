@@ -58,7 +58,7 @@ atom
 			anchored = 0 //if set, object can't be pushed/pulled
 		MouseDrop(over_object,src_location,over_location)
 			// from the Inventory panel to the map
-			if(usr && usr.client && usr.client.admin && usr.client.admin.mouse_movement && isturf(src_location) && isturf(over_location))
+			if(usr && usr.client && usr.client.admin && admin.admin_options[usr.ckey]["mouse_movement"] && isturf(src_location) && isturf(over_location))
 				src.Move(over_location, forced = 1)
 		Move(turf/newloc, newdir, forced = 0)
 			var/turf/oldloc = loc	// remember for range calculations

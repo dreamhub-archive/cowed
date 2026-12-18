@@ -16,21 +16,16 @@ obj/gate
 		gate_r
 			icon_state = "gate-r"
 
-		DblClick()
-			if(usr.z==1) return
-			if(usr.shackled==1) return
-			if(get_dist(src,usr) <= 1)
-				if(buildinghealth >= 1)
-					if(usr.inHand(/item/weapon/sledgehammer))
-						if(buildinghealth >= 1)
-							hearers(usr) <<"[usr] hits the [src] with his Sledgehammer"
-							buildinghealth-=1
-						if(buildinghealth == 0)
-							hearers(usr) <<"[usr] smashs the [src] down"
-							for(var/obj/gate/gate/O in range(2, src))
-								if(O.id == src.id)
-									O.Move(null, forced = 1)
-			..()
+		attack_hand(mob/M)
+			if(M.inHand(/item/weapon/sledgehammer))
+				if(ActionLock("Destroy", 4)) return
+				if(--buildinghealth > 0)
+					send_message(hearers(M), "<tt>[M.name] hits the gate with his sledgehammer!</tt>", 1)
+				else
+					send_message(hearers(M), "<tt>[M.name] smashes the gate down!</tt>", 1)
+					for(var/obj/gate/gate/O in range(2, src))
+						if(O.id == src.id)
+							O.Move(null, forced = 1)
 	lever
 		icon_state = "lever0"
 		attack_hand(mob/M)

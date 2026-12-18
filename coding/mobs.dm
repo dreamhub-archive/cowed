@@ -16,7 +16,7 @@ mob_skills
 mob
 	anchored = 0
 	var
-		state = "alive" //possible values: alive, ghost, ghost-i, zombie, skeleton, hidden
+		state = "alive" //possible values: alive, ghost, ghost-i, zombie, skeleton
 		mob_skills/skills = new
 		screen
 			intent_selector/hud_intSelector
@@ -30,6 +30,16 @@ mob
 		hud_spellStart = 1
 		spell_component/selectedSpellComponent //selected spell component (for use in click spell + click object)
 
+		issleeping=0
+		HP = 100 //health
+		MHP = 100 //max health
+		SLEEP = 100  //mana
+		MSLEEP = 100 // max mana
+		HUNGER = 100  //mana
+		MHUNGER = 100 // max mana
+
+		slowness = 0
+		smell = 0
 
 		shackled=0
 		legshackled=0
@@ -99,13 +109,6 @@ mob
 						client.images -= C.bluex
 						if(C.img_amount) client.images -= C.img_amount
 		CheckGhost() return 0
-		GetFamilies(founder_only = 0)
-			var/list/L = new/list()
-			for(var/family/F in global.admin.families)
-				if(ckey in developers) L += F
-				else if(founder_only && F.founder == key) L += F
-				else if(!founder_only && (key in F.members)) L += F
-			return L
 		PlaySound(sound/S)
 			src << S
 			for(var/mob/M in src) M.PlaySound(S) //relay
@@ -138,6 +141,7 @@ mob
 			src.learn_spell(/spell/shield, 0)
 			src.learn_spell(/spell/enchant, 0)
 			src.learn_spell(/spell/school_of_magic, 0)
+			//src.learn_spell(/spell/create_orb, 0)
 			src.mage = 1
 			src << "<i>You are now the [color] Wizard!</i>"
 		equipped(item/I)
@@ -188,12 +192,14 @@ mob
 		Rules() usr << browse(file2text("rules.htm"), "window=rules;size=700x300;can_minimize=0;can_resize=0")
 		Medals()
 			if(!client || !client.player) return
-			var/player/P = client.player
-			if(!P.medals || !P.medals.len)
+			var
+				player/P = client.player
+				list/L = P.GetMedals()
+			if(!L || !L.len)
 				usr << "<tt>You have no medals.</tt>"
 			else
 				usr << "<tt>You have received the following medals:</tt>"
-				for(var/medal in P.medals) usr << "<tt>\t [medal2text(medal)]</tt>"
+				for(var/medal in L) usr << "<tt>\t [medal2text(medal)]</tt>"
 				usr << "<tt>See a detailed list on the <a href=\"http://www.byond.com/games/Cowed/Cowed#standings\">Cowed hub</a>.</tt>"
 		say(msg as text)
 			set hidden = 1
@@ -216,7 +222,6 @@ mob
 			for(var/mob/N in hearers)
 				N.show_message(., 2)
 			for(var/obj/O in range(src)) O.hear(src, ., msg)
-			computer.hear(src, msg, 1)
 
 			. = "<i>\[Fire Stone\]</i> [.]"
 			var/list/L = new/list()
@@ -233,10 +238,10 @@ mob
 							for(var/mob/N in hearers(other))
 								if(!(N in L) && !(N in hearers)) L += N
 			for(var/mob/N in L) N.show_message(., 2)
-			chat_log << "\[<font color = green><b>[time2text(world.realtime, "DD.MM.YY hh:mm:ss")]\]</b> [html_encode("[usr] - [key] says: [msg]")]</font><br />"
+			admin.AddChatLog(src.key, src.name, html_encode(msg), "say")
 		OOC(msg as text)
 			set hidden = 1
-			if(usr && usr.client && (usr.client.muted == 2 || usr.client.muted == 3))
+			if(!client || global.admin.IsMuted(client))
 				send_message(usr, "You're muted!", 3)
 				return
 
@@ -249,7 +254,7 @@ mob
 			. = "<font color=\"#484848\"><strong>"
 			if(client && client.admin)
 				. += "<font color=\"#764848\">"
-				if(client.admin.rank == "Developer") . += "\[D\]"
+				if(ckey in developers) . += "\[D\]"
 				else . += "\[A\]"
 				. += "</font> "
 			. += "OOC: [key]</strong>: "
@@ -260,8 +265,7 @@ mob
 			else
 				. += html_encode(msg)
 				send_message(world, ., 2)
-			computer.hear(src, msg)
-			chat_log << "\[<font color = blue>[time2text(world.realtime, "DD.MM.YY hh:mm:ss")]\] [usr] - [key] OOC: [html_encode(msg)]</font><br />"
+			admin.AddChatLog(src.key, src.name, html_encode(msg), "ooc")
 		emote(T as text)
 			if(icon_state == "ghost") return
 			if(usr && usr.client && (usr.client.muted == 1 || usr.client.muted == 3))
@@ -274,7 +278,7 @@ mob
 			if(!dd_hassuffix(T, ".") && !dd_hassuffix(T, "!") && !dd_hassuffix(T, "?")) T = "[T]."
 			. = "<b>[name]</b> [html_encode(T)]"
 			for(var/mob/N in hearers(src)) N.show_message(., 1)
-			chat_log << "\[<font color = green><b>[time2text(world.realtime, "DD.MM.YY hh:mm:ss")]\]</b> [usr] - [key] emote: [html_encode(T)]</font><br />"
+			admin.AddChatLog(src.key, src.name, html_encode(T), "emote")
 
 		whisper(T as text)
 			if(icon_state == "ghost") return
@@ -308,7 +312,7 @@ mob
 							for(var/mob/N in hearers(2, other))
 								if(!(N in L) && !(N in hearers)) L += N
 			for(var/mob/N in L) N.show_message(., 2)
-			chat_log << "\[<font color = green><b>[time2text(world.realtime, "DD.MM.YY hh:mm:ss")]\]</b> [usr] - [key] whisper: [html_encode(T)]</font><br />"
+			admin.AddChatLog(src.key, src.name, html_encode(T), "whisper")
 		reboot_check_time()
 			if(vote_system.vote_reboot)
 				if(vote_system.reboot_time)
@@ -344,7 +348,6 @@ mob
 			for(var/mob/N in hearers(src) - M)
 				N.show_message("<b>[src.name]</b> starts to loot [I] from [M.name]...", 1)
 			if(prob(discover_chance) || stealproof) M.show_message("<b>[src.name]</b> is trying to steal [I] from you.", 1)
-			chat_log << "\<<font color = green><b>[time2text(world.realtime, "DD.MM.YY hh:mm:ss")]\]</b>\> [usr] tries to loot [I] from [M]!</font><br />"
 			var
 				M_moveCount = M.moveCount
 				moveCount = src.moveCount
@@ -369,7 +372,8 @@ mob
 					for(var/mob/N in hearers(src) - M)
 						N.show_message("<b>[src.name]</b> fails to loot [I] from [M.name]!", 1)
 					M.show_message("<b>[src.name]</b> has failed to take [I] from you.", 1)
-					chat_log << "<[time2text(world.realtime, "DD.MM.YY hh:mm:ss")]> [usr] fails to loot [I] from [M]!<br />"
+					admin.AddChatLog(src.key, src.name, "Looted [M.key]/[M.name] (failed to take [I])", "event")
+					admin.AddChatLog(M.key, M.name, "Looted by [src.key]/[src.name] (failed to take [I])", "event")
 					if(issleeping)
 						toggle_sleep(0)
 						if(prob(25))
@@ -387,7 +391,8 @@ mob
 					for(var/mob/N in hearers(src) - M)
 						N.show_message("<b>[src.name]</b> successfully loots [I] from [M.name]!", 1)
 					M.show_message("<b>[src.name]</b> has successfully taken [I] from your inventory!", 1)
-					chat_log << "<[time2text(world.realtime, "DD.MM.YY hh:mm:ss")]> [usr] successfully loots [I] from [M]!<br />"
+					admin.AddChatLog(src.key, src.name, "Looted [M.key]/[M.name] ([I] was taken)", "event")
+					admin.AddChatLog(M.key, M.name, "Looted by [src.key]/[src.name] ([I] was taken)", "event")
 
 					M.UpdateClothing()
 					src.UpdateClothing()
@@ -469,16 +474,12 @@ mob
 		return ..()
 	Logout()
 		if(istype(using, /boat)) using = null
-		else if(istype(using, /obj/tardis/main_console) || istype(using, /obj/admin/computer/viewscreen))
+		else if(istype(using, /admin_viewscreen))
 			src << link("byond://?src=\ref[using];cmd=close")
 
 		if(shackled && !chosen) del src
 	Move(newloc, newdir, forced = 0)
 		if(current_action) AbortAction()
-
-		if(state=="hidden")
-			src.dir = newdir
-			return
 
 		if(forced)
 			if(++moveCount >= 65535) moveCount = 0
@@ -488,9 +489,10 @@ mob
 
 		if(newdir) src.dir = newdir
 
-		if(shackled || istype(src.loc, /atom/movable) || get_dist(src, whopull) > 1 || whopull == src)
-			whopull = null
-			if(hud_btnPull) hud_btnPull.reset()
+		if(whopull)
+			if(shackled || istype(src.loc, /atom/movable) || get_dist(src, whopull) > 1 || whopull == src || !isturf(whopull.loc))
+				whopull = null
+				if(hud_btnPull) hud_btnPull.reset()
 
 		if(movable) return 0
 		if(shackle_ball && !(newloc in range(3, shackle_ball))) return 0
@@ -524,14 +526,14 @@ mob
 		if(istype(using, /boat))
 			using = null
 			if(client) winshow(src, "boat_control", 0)
-		else if(istype(using, /obj/tardis/main_console) || istype(using, /obj/admin/computer/viewscreen))
+		else if(istype(using, /admin_viewscreen))
 			src << link("byond://?src=\ref[using];cmd=close")
 
 		if(src.loc != old_loc && whopull)
 			var/atom/movable/O = whopull
 			O.Move(old_loc)
 	MouseDrop(obj/chest/O)
-		if(istype(O) && O.icon_state == "chest open" && (usr in range(1, O)) && (src in range(1, usr)) && HP > 0)
+		if(!CheckGhost() && istype(O) && O.icon_state == "chest open" && (usr in range(1, O)) && (src in range(1, usr)) && HP > 0)
 			for(var/mob/N in hearers(src))
 				N.show_message("<b>[usr.name]</b> shoves [src == usr ? (usr.gender == FEMALE ? "herself" : "himself") : "[src.name]"] in the chest!")
 			Move(O.loc, forced = 1)
@@ -557,7 +559,6 @@ mob
 				stat("Looting", "[skills.looting]/60")
 			stat("")
 			stat("<b>Game Information</b>")
-			stat("Mode", gametype)
 			stat("Game Time", "[Day] day, [Month] month, [Hour] hour")
 			if(vote_system.vote) stat("Vote", "[estimate_time(vote_system.vote_timeout - world.timeofday)]")
 			stat("")
@@ -646,10 +647,6 @@ mob
 			defence = 1
 			strength = 1
 			speed = 40
-
-			if(state=="hidden")
-				src.overlays = list()
-				return
 
 			if(bequipped)
 				var/image/I
@@ -849,7 +846,8 @@ mob
 					if(SLEEP >= 40 && prob(5))
 						HP--
 						last_hurt = "coffee"
-					if(SLEEP >= 20 && prob(20))
+					if(SLEEP > 125) SLEEP = 125
+					if(SLEEP >= 80 && prob(20))
 						HUNGER -= rand(0.75, 4)
 					UpdateHUD = 1
 				if(effects.psychic > 0)
@@ -934,7 +932,7 @@ mob
 					icon_state = "dead"
 					UpdateClothing()
 			else
-				if(icon_state != "alive" && state != "hidden")
+				if(icon_state != "alive")
 					icon_state = "alive"
 					UpdateClothing()
 
@@ -978,7 +976,8 @@ mob
 				if("Attack")
 					for(var/mob/N in hearers(M))
 						N.show_message("\red <b>[src.name] attacks [M.name]!</b>")
-					chat_log << "<font color=\"red\">[time2text(world.realtime, "DD.MM.YY hh:mm:ss")]&gt; [src.name][src.key?(" - " + src.key):""] attacks [M.name][M.key?(" - " + M.key):""]!</font><br />"
+					admin.AddChatLog(src.key, src.name, "Attacked [M.key]/[M.name]", "event")
+					admin.AddChatLog(M.key, M.name, "Attacked by [src.key]/[src.name]", "event")
 
 					if(istype(M, /animal))
 						var/animal/A = M
@@ -1031,7 +1030,8 @@ mob
 					if(istype(M, /animal)) M.ActionLock("aggressive", 100)
 					for(var/mob/N in hearers(M))
 						N.show_message("\red <b>[src.name] attacks [M.name] non-deadly!</b>")
-					chat_log << "<font color=\"red\">[time2text(world.realtime, "DD.MM.YY hh:mm:ss")]&gt; [src.name] attacks [M.name] non-deadly!</font><br />"
+					admin.AddChatLog(src.key, src.name, "Attacked [M.key]/[M.name] (non-deadly)", "event")
+					admin.AddChatLog(M.key, M.name, "Attacked by [src.key]/[src.name] (non-deadly)", "event")
 
 					var/restdmg = (state == "ghost" || state == "ghost-i") ? 0 : (src.strength - M.defence) * 3
 					if(state == "skeleton") restdmg /= 1.5
@@ -1099,8 +1099,8 @@ mob
 
 			if(istype(M, /mob/Zombie)) spawn del M
 
-			chat_log << "\<<font color = orange><b>[time2text(world.realtime, "DD.MM.YY hh:mm:ss")]\]</b>\> [src] has died!</font><br />"
-			M.show_message("<tt>You fall down dead. [abandon_mob ? "You may respawn in [round((global.admin.respawn_time / 10) / 60)] minute\s." : "You may now observe the game and see what other players are up to."]</tt>")
+			admin.AddChatLog(src.key, src.name, "I have been killed[istype(M) && M.client ? " by [M.key]/[M.name]":]!", "event")
+			M.show_message("<tt>You fall down dead. [global.settings["respawn_time"] > 0 ? "You may respawn in [round((global.settings["respawn_time"] / 10) / 60)] minute\s." : "You may now observe the game and see what other players are up to."]</tt>")
 
 			if(key)
 				corpse = new/mob/observer(src.loc)
@@ -1198,11 +1198,11 @@ mob
 		attack_hand() return
 		New(loc, force_am = 0)
 			. = ..()
-			if(!force_am)
-				ActionLock("allow_abandon", global.admin.respawn_time)
-				spawn(global.admin.respawn_time)
+			if(!force_am && global.settings["respawn_time"])
+				ActionLock("allow_abandon", global.settings["respawn_time"])
+				spawn(global.settings["respawn_time"])
 					if(abandon_mob) src.show_message("<tt>You may now abandon mob.</tt>")
-			else override_am = 1
+			else if(force_am) override_am = 1
 		Login()
 			hud_main.DisplayHUD(usr)
 			hud_main.UpdateHUD(usr)
@@ -1216,7 +1216,7 @@ mob
 		CheckGhost() return 1
 		verb
 			abandon_mob()
-				if(!override_am && !abandon_mob)
+				if(!override_am && !global.settings["respawn_time"])
 					usr.show_message("<tt>Abandon mob has been disabled by an administrator.</tt>")
 					return
 				if(ActionLock("allow_abandon"))

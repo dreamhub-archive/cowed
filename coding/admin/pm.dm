@@ -55,7 +55,7 @@ admin_pm
 					hideWindow(target)
 					admin_pms -= src
 					if(!admin_pms || !admin_pms.len) admin_pms = null
-					del src
+					//del src
 		echo(t)
 			. = "\[[time2text(world.timeofday, "hh:mm:ss")]\] [t]"
 			if(log) log += "<br>"

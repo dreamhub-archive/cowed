@@ -49,7 +49,7 @@ berry_effects
 			var/updateHUD = 0
 			if(sleep<0) // Reduce need to sleep
 				sleep ++
-				M.SLEEP = min(M.SLEEP+1,100)
+				M.SLEEP = min(M.SLEEP+1,125)
 				updateHUD = 1
 
 			if(sleep>0) // Increase need to sleep

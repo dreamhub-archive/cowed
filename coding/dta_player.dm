@@ -21,12 +21,24 @@ mob/proc
 
 proc
 	medal2text(medal)
+		var/type = medal2type(medal)
+		switch(type)
+			if(1) return "<font color=\"#3232CC\">[medal]</font>"
+			if(2) return "<font color=\"#CC3232\">[medal]</font>"
+			if(3) return "<font color=\"#D2A232\">[medal]</font>"
+			else return "<font color=\"#32AA32\">[medal]</font>"
+	medal2type(medal)
 		var/list
-			special = list("Photonic Trickery", "The Data's Brow Award", "Ruzka's Award For Bravery")
-			situational = list("Vanity Rules", "Vigilante")
-		if(medal in special) return "<font color=\"#CC3232\">[medal]</font>"
-		else if(medal in situational) return "<font color=\"#3232CC\">[medal]</font>"
-		else return "<font color=\"#32AA32\">[medal]</font>"
+			special = list("The Data's Brow Award", "Contributor", "Vanity Rules", "Vigilante")
+			heavy = list()
+			medium = list("Saint")
+			light = list("Apprentice", "Member Of The Bovinia Book Club",
+			"Woodcutter", "Chef de cuisine", "Overthrown", "Vertigo", "The Unfunny Man", "Good Morning", "Painter")
+		if(medal in special) return 1
+		else if(medal in heavy) return 2
+		else if(medal in medium) return 3
+		else if(medal in light) return 4
+		return 1
 	ScoreDenied()
 		return dd_file2list("data/deny_score.txt", "\n")
 	MedalDenied()

@@ -82,7 +82,7 @@ map_editor
 			var/list
 				forbidden = list(
 					/turf=1, /turf/water=2, /turf/table=1, /turf/wooden, /turf/stone, /turf/sky, /turf/digging,
-					/turf/whiteness, /turf/loadin, /turf/tardis=1, /obj/family
+					/turf/whiteness, /turf/loadin, /obj/family
 				)
 				L = typesof(/turf)
 			for(var/forb in forbidden)
@@ -119,10 +119,10 @@ map_editor
 
 			var/list
 				forbidden = list(
-					/obj/wooden, /obj/stone, /item, /obj/test, /obj/tardis,
+					/obj/wooden, /obj/stone, /item, /obj/test,
 					/obj/chair=1, /obj/Misc=1, /obj/vein=1, /obj/Weather, /obj/Flower=1, /character_handling,
 					/obj/shackle_ball, /obj/chain, /obj/Fireball, /obj/Iceball, /obj/Electrozap,
-					/obj/lever, /obj/leverl, /obj/boat, /projectile, /obj/drawbridge,
+					/obj/boat, /projectile, /obj/drawbridge,
 					/map_editor_obj, /spell_component, /obj/portal, /obj/landmark, /obj/falsewall=1, /screen,
 					/obj=1
 				)

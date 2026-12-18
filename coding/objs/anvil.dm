@@ -1,3 +1,4 @@
+
 obj/anvil
 	icon = 'icons/Anvil.dmi'
 	anchored = 1

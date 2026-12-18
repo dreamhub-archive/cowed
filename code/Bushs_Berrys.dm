@@ -1,23 +1,21 @@
 mob/var/poisoned=0
 obj
 	bush
+		name = "Berry Bush"
 		icon = 'icons/Bushs.dmi'
 		icon_state = "empty"
 		anchored=1
 		var/berrytype
 		var/buildinghealth = 3
-		DblClick()
-			if(usr.CheckGhost() || usr.corpse || usr.shackled) return
-			if(get_dist(src,usr) <= 1)
-				if(buildinghealth >= 1)
-					if(usr.inHand(/item/weapon/axe))
-						if(buildinghealth >= 1)
-							hearers(usr) <<"[usr] chops the [src]"
-							buildinghealth-=1
-						if(buildinghealth == 0)
-							hearers(usr) <<"[usr] cuts the [src] down"
-							del src
-			..()
+		attack_hand(mob/M)
+			if(M.inHand(/item/weapon/axe))
+				if(ActionLock("Destroy", 4)) return
+				if(--buildinghealth > 0)
+					send_message(hearers(M), "<tt>[M.name] cuts the [lowertext(initial(name))] with [M.gender == FEMALE ? "her":"his"] axe!</tt>", 1)
+				else
+					send_message(hearers(M), "<tt>[M.name] chops the [lowertext(initial(name))] down!</tt>", 1)
+					Move(null, forced = 1)
+			else return ..()
 		New()
 			. = ..()
 			spawn
@@ -62,37 +60,37 @@ obj
 					if(src.berrys < 1) src.icon_state = "empty"
 		redbb
 			berrytype=/item/misc/new_berries/red
-			name="Red Berry Bush"
 			icon_state = "redbb"
 			New()
+				name = "Red Berry Bush"
 				return
 		bluebb
 			berrytype=/item/misc/new_berries/blue
-			name="Blue Berry Bush"
 			icon_state = "bluebb"
 			New()
+				name = "Blue Berry Bush"
 				return
 		yellowbb
 			berrytype=/item/misc/new_berries/yellow
-			name="Yellow Berry Bush"
 			icon_state = "yellowbb"
 			New()
+				name="Yellow Berry Bush"
 				return
 		whitebb
 			berrytype=/item/misc/new_berries/white
-			name="White Berry Bush"
 			icon_state = "whitebb"
 			New()
+				name="White Berry Bush"
 				return
 		blackbb
 			berrytype=/item/misc/new_berries/black
-			name="Black Berry Bush"
 			icon_state = "blackbb"
 			New()
+				name="Black Berry Bush"
 				return
 		greenbb
 			berrytype=/item/misc/new_berries/green
-			name="Green Berry Bush"
 			icon_state = "greenbb"
 			New()
+				name="Green Berry Bush"
 				return

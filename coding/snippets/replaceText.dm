@@ -16,7 +16,7 @@
 
 
 proc
-    replacetext(haystack, needle, replace)
+    replacetext_(haystack, needle, replace)
         var
             pos = findtext(haystack, needle)
             needleLen = length(needle)

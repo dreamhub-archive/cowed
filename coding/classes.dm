@@ -47,23 +47,18 @@ character_handling
 
 				params = params2list(params)
 				if(params["right"])
-					var/player/P = A.panel.players_record
-					if(P)
-						if(!P.class_id_ban) P.class_id_ban = new/list()
-						if(src.class_id in P.class_id_ban)
-							P.class_id_ban -= src.class_id
-							if(!P.class_id_ban.len) P.class_id_ban = null
-						else
-							P.class_id_ban += src.class_id
+					var/player/P = admin.admin_options[usr.ckey]["jobban_player"]
+					P.ToggleJobBan(class_id)
 				else
 					if(parent_type == /character_handling/container)
-						A.panel.classban_kingdom = src
+						admin.admin_options[usr.ckey]["jobban_kingdom"] = src
 					else
-						A.panel.classban_branch = src
-				A.panel.UpdateClassBanList()
+						admin.admin_options[usr.ckey]["jobban_branch"] = src
+				admin.UpdateClassBanList(usr)
 				return
 			var/mob/character_handling/M = usr
 			if(!istype(M)) return
+			M.CheckName()
 			var/player/P = M && M.client ? M.client.player : null
 			if(!istype(P)) return
 			if(src.class_id && P.class_id_ban && (src.class_id in P.class_id_ban))
@@ -173,27 +168,22 @@ Because the law is not set in stone and depends on public opinion, you'll want t
 
 				params = params2list(params)
 				if(params["right"])
-					var/player/P = A.panel.players_record
-					if(P)
-						if(!P.class_id_ban) P.class_id_ban = new/list()
-						if(src.class_id in P.class_id_ban)
-							P.class_id_ban -= src.class_id
-							if(!P.class_id_ban.len) P.class_id_ban = null
-						else
-							P.class_id_ban += src.class_id
+					var/player/P = admin.admin_options[usr.ckey]["jobban_player"]
+					P.ToggleJobBan(class_id)
 				else
 					alert(usr, "[isnull(rp_points) ? "No" : rp_points] points are required for this class.")
-				A.panel.UpdateClassBanList()
+				admin.UpdateClassBanList(usr)
 				return
 
 			var/mob/character_handling/M = usr
+			M.CheckName()
 			if(!istype(M)) return
 			var/player/P = M && M.client ? M.client.player : null
 			if(!istype(P)) return
 			if(src.class_id && P.class_id_ban && (src.class_id in P.class_id_ban))
 				alert(M, "You have been banned from choosing this class.")
 				return
-			if(!isnull(rp_points) && rp_points > P.score_rppoints)
+			if(!isnull(rp_points) && rp_points > P.GetVariable("score_rppoints"))
 				alert(M, "You are not allowed to pick this class. You need at least [rp_points] RP Points.")
 				return
 			if(!amount)
@@ -204,7 +194,7 @@ Because the law is not set in stone and depends on public opinion, you'll want t
 		CanSelect(mob/character_handling/M)
 			var/player/P = M.client.player
 			if(P && P.class_id_ban && (src.class_id in P.class_id_ban)) return 0
-			if(!isnull(rp_points) && rp_points > P.score_rppoints) return 0
+			if(!isnull(rp_points) && rp_points > P.GetVariable("score_rppoints")) return 0
 			return 1
 		proc
 			Invoke(mob/character_handling/M)
@@ -215,7 +205,7 @@ Because the law is not set in stone and depends on public opinion, you'll want t
 					M.class = null
 					M.Display()
 					return
-				if(!isnull(rp_points) && rp_points > P.score_rppoints)
+				if(!isnull(rp_points) && rp_points > P.GetVariable("score_rppoints"))
 					alert(M, "You are not allowed to pick this class. You need at least [rp_points] RP Points.")
 					M.class = null
 					M.Display()
@@ -775,6 +765,7 @@ Because the law is not set in stone and depends on public opinion, you'll want t
 
 					M.contents += new/item/armour/hood/necro_hood(M)
 					M.contents += new/item/armour/cloak/necro_cloths(M)
+					M.contents += new/item/armour/body/necromancer(M)
 					M.contents += new/item/misc/books/Necro(M)
 					M.contents += new/item/misc/key/Necromancer(M)
 					M.learn_spell(/spell/necromancer, 1)

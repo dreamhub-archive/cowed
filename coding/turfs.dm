@@ -110,6 +110,12 @@ turf
 			if(density) return 0
 			for(var/atom/movable/A in src) if(skip != A && A.density) return 0
 			return 1
+	dead_grass
+		icon = 'icons/turfs.dmi'
+		icon_state = "ggrass"
+	grave_stones
+		icon = 'icons/turfs.dmi'
+		icon_state = "gsign"
 	underground
 		dirtwall
 			icon = 'icons/Turfs.dmi'
@@ -261,7 +267,7 @@ turf
 			icon_state = "throne"
 		legs
 			icon_state = "throne legs"
-	portal
+	/*portal
 		icon_state = ""
 		density = 1
 		New()
@@ -293,7 +299,7 @@ turf
 					M.Move(locate(64,9,1), forced = 1)
 				else if(gametype == "kingdoms")
 					M.movable = 1
-					M.Move(locate(80, 9, 1), forced = 1)
+					M.Move(locate(80, 9, 1), forced = 1)*/
 	grass
 		icon_state = "grass"
 		New()
@@ -329,7 +335,7 @@ turf
 			if(istype(M) && M.state == "ghost-i") return ..()
 			if(type != /turf/water || istype(A, /obj/drawbridge/drawbridge) || locate(/obj/glass_plate, src))
 				return ..()
-			if(istype(A, /projectile) || istype(A, /obj/cannonball)) return ..()
+			if(istype(A, /projectile) || istype(A, /obj/cannonball) || istype(A, /obj/Electrozap) || istype(A, /obj/Fireball) || istype(A, /obj/Iceball)) return ..()
 			if(!(locate(/obj/drawbridge/drawbridge, src)) && !(locate(/obj/boat, src)))
 				return 0 //no drawbridge and no boat? no service!
 			return ..()
@@ -435,24 +441,6 @@ turf
 						if(26 to 28)
 							M << "\blue You catch a <font color=\"#00CC00\">frog man</small>!"
 							new/mob/Frogman(M.loc)
-		bridgewater
-			density = 0
-			New()
-				spawn for()
-					if(bridge == "open")
-						src.density = 0
-					if(bridge == "closed")
-						src.density = 1
-					sleep(5)
-		bridgewaterl
-			density = 0
-			New()
-				spawn for()
-					if(bridgel == "open")
-						src.density = 0
-					if(bridgel == "closed")
-						src.density = 1
-					sleep(5)
 	pede
 		icon_state = "pede"
 		layer = MOB_LAYER+10
@@ -556,20 +544,15 @@ turf
 					icon_state = "trapdoor closed"
 				else
 					icon_state = "trapdoor open"
-		DblClick()
-			if(usr.z==1) return
-			if(usr.shackled==1) return
-			if(get_dist(src,usr) <= 1)
-				if(buildinghealth >= 1)
-					if(usr.inHand(/item/weapon/axe))
-						if(buildinghealth >= 1)
-							hearers(usr) <<"[usr] chops the [src]"
-							buildinghealth-=1
-						if(buildinghealth <= 0)
-							hearers(usr) <<"[usr] cuts the [src] down"
-							new/turf/hole(src)
-						return
-			..()
+		attack_hand(mob/M)
+			if(M.inHand(/item/weapon/axe))
+				if(ActionLock("Destroy", 4)) return
+				if(--buildinghealth > 0)
+					send_message(hearers(M), "<tt>[M.name] chops the trap door with [M.gender == FEMALE ? "her":"his"] axe!</tt>", 1)
+				else
+					send_message(hearers(M), "<tt>[M.name] cuts the trap door down!</tt>", 1)
+					new/turf/hole(src)
+			else return ..()
 		verb
 			Knock()
 				set src in oview(1)

@@ -381,22 +381,6 @@ item/misc
 				if(--stacked <= 0) Move(null, forced = 1)
 				return
 			..()
-	ultra_wood
-		icon = 'icons/wood.dmi'
-		icon_state = "3"
-		DblClick()
-			usr.show_message("OMG!!! you clicked the magical wood!!")
-			spawn for()
-				usr.contents += new/item/misc/wood
-				sleep(5)
-	ultra_stone
-		icon = 'icons/wood.dmi'
-		icon_state = "5"
-		DblClick()
-			usr.show_message("OMG!!! you clicked the magical stone!!")
-			spawn for()
-				usr.contents += new/item/misc/stone
-				sleep(5)
 
 	stone
 		icon = 'icons/wood.dmi'
@@ -740,72 +724,6 @@ item/misc
 				new/item/misc/key(usr, mold.keyid)
 				if(--stacked <= 0) Move(null, forced = 1)
 			else return ..()
-	tardis_key
-		name = "key"
-		icon = 'icons/items.dmi'
-		icon_state = "tardis_key"
-		var
-			obj/tardis/tardis/master
-		New(loc, master)
-			. = ..()
-			mouse_drag_pointer = new/icon(src.icon, src.icon_state)
-			src.master = master
-		MouseDrop(obj/tardis/tardis/O, src_location, over_location, src_control, over_control, params)
-			params = params2list(params)
-			if(!master) return ..()
-			if(istype(O, /obj/tardis/door) && O.master == src.master && (usr in range(1, O)))
-				if(master.door == -2)
-					usr.show_message("\blue The door is deadlock sealed! You can't open it from the outside!")
-				else if(master.door == -1)
-					master.door = 0
-					usr.show_message("Unlocked [O]")
-				else if(master.door == 0)
-					master.door = -1
-					usr.show_message("Locked [O]")
-				else
-					usr.show_message("You must close the door first!")
-					return
-			else if(istype(O) && src.master == O)
-				if(usr in range(1, O)) //regular unlock
-					if(master.door == -2)
-						usr.show_message("\blue The door is deadlock sealed! You can't open it from the outside!")
-					else if(master.door == -1)
-						master.door = 0
-						usr.show_message("Unlocked [O]")
-					else if(master.door == 0)
-						master.door = -1
-						usr.show_message("Locked [O]")
-					else
-						usr.show_message("You must close the door first!")
-						return
-				else if(usr.chosen == "timelord" && (master.door == 0 || master.door == -1) && (usr in range(master))) //they can channel the atron energy
-					if(master.door == -1)
-						master.door = 0
-						usr.show_message("Unlocked [O]")
-					else if(master.door == 0)
-						master.door = -1
-						usr.show_message("Locked [O]")
-					flick("null-beacon", master)
-					range(master) << sound('sounds/tardis/remotekey.ogg')
-				else return ..()
-			else return ..()
-		Click()
-			if(usr.chosen != "timelord" || !master || !(src in usr.contents) || !(master in range(usr))) return ..()
-			master.cloaked = !master.cloaked
-			usr.show_message("\blue You have [master.cloaked ? "hid the [master.name] a second out of sync" : "revealed the [master.name]"].")
-			range(master) << sound('sounds/tardis/outsync.ogg', volume=50)
-			master.updateicon()
-		verb
-			label(t as text) name = "key[t ? "- '[t]'":]"
-			mask()
-				if(usr.chosen != "timelord")
-					usr << "<tt>You cannot do this!</tt>"
-					return
-				src.icon_state = ""
-				src.icon = 'icons/items.dmi'
-				src.icon_state = "key"
-				src.mouse_drag_pointer=new/icon(src.icon,src.icon_state)
-				src.verbs -= /item/misc/tardis_key/verb/mask
 	key
 		icon = 'icons/items.dmi'
 		icon_state = "key"

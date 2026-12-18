@@ -284,11 +284,7 @@ item/weapon
 							del O2
 				set_target()
 					usr.show_message("Target coordinates saved into staff!")
-					var/z
-					switch(gametype)
-						if("peasants") z = 3
-						if("kingdoms") z = 5
-						else z = 2
+					var/z = rand(2, 3)
 					target = locate(usr.x, usr.y, z)
 	hunting_spear
 		attackpow=2

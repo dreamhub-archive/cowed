@@ -143,6 +143,7 @@ obj/family/edison
 				unit1
 				unit2
 				unit3
+			list/unit_list = list()
 		New()
 			. = ..()
 			UpdateIcon()
@@ -160,6 +161,9 @@ obj/family/edison
 				if(unit3)
 					unit3.name = "Chron-ó-John (Unit #3)"
 					unit3.master = src
+				unit_list += unit1
+				unit_list += unit2
+				unit_list += unit3
 		proc
 			UpdateIcon()
 				overlays = list()
@@ -232,17 +236,17 @@ obj/family/edison
 					orb.Move(src.loc, forced = 1)
 					orb = null
 					UpdateIcon()
-			set_destination(var/obj/family/edison/chronojohn/O in list(unit1, unit2, unit3), var/x as num, var/y as num, var/z as num)
+			set_destination(var/obj/family/edison/chronojohn/O in unit_list, var/x as num, var/y as num, var/z as num)
 				set name = "Set Destination"
 				set src in view(usr, 1)
 				set category = null
 				O.set_destination(x, y, z)
-			activate(var/obj/family/edison/chronojohn/O in list(unit1, unit2, unit3))
+			activate(var/obj/family/edison/chronojohn/O in unit_list)
 				set name = "Activate"
 				set src in view(usr, 1)
 				set category = null
 				O.activate()
-			where_is(var/obj/family/edison/chronojohn/O in list(unit1, unit2, unit3))
+			where_is(var/obj/family/edison/chronojohn/O in unit_list)
 				set name = "Where Is"
 				set src in view(usr, 1)
 				set category = null
@@ -354,7 +358,7 @@ obj/family/edison
 				A.density = src.density
 				B.density = src.density
 				C.density = src.density
-		Move()
+		Move(turf/newloc, newdir, forced = 0)
 			. = ..()
 			if(.) RelocateObjs()
 		attack_hand(mob/M)

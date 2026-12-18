@@ -6,6 +6,14 @@ obj
 		paint_icon_state
 	proc
 		painted(paint_window/W, mob/M)
+	Flower
+		icon='icons/Flowers.dmi'
+		Red_Flower
+			icon_state="red"
+		Blue_Flower
+			icon_state="blue"
+		Yellow_Flower
+			icon_state="yellow"
 	landmark
 		icon = 'icons/landmarks.dmi'
 		invisibility = 100
@@ -32,35 +40,25 @@ obj
 			overlays += image(icon = 'icons/bed.dmi', icon_state = "4", layer = MOB_LAYER + 0.5)
 		attack_hand(mob/M)
 			if(M.icon_state == "ghost") return
-			if(usr.inHand(/item/weapon/axe)) return
-			M.Move(src.loc, forced = 1)
-			M.toggle_sleep(1)
+			if(M.inHand(/item/weapon/axe))
+				if(ActionLock("Destroy", 4)) return
+				if(--buildinghealth > 0)
+					send_message(hearers(M), "<tt>[M.name] chops the bed with [M.gender == FEMALE ? "her":"his"] axe!</tt>", 1)
+				else
+					send_message(hearers(M), "<tt>[M.name] cuts the bed down!</tt>", 1)
+					Move(null, forced = 1)
+			else
+				M.Move(src.loc, forced = 1)
+				M.toggle_sleep(1)
 		var/buildinghealth = 5
-		DblClick()
-			if(usr.z==1) return
-			if(usr.shackled==1) return
-			if(get_dist(src,usr) <= 1)
-				if(buildinghealth >= 1)
-					if(usr.inHand(/item/weapon/axe))
-						if(buildinghealth >= 1)
-							hearers(usr) <<"[usr] chops the [src]"
-							buildinghealth-=1
-						if(buildinghealth == 0)
-							hearers(usr) <<"[usr] cuts the [src] down"
-							del src
-						return
-			..()
 	gong
 		icon = 'icons/Turfs.dmi'
 		icon_state = "town_bell"
 		density = 1
 		anchored = 1
-		DblClick()
-			if (usr.corpse) return
-			if(!(src in oview(1, usr))) return
-
+		attack_hand(mob/M)
 			if(ActionLock("gong", 100))
-				usr.show_message("You may not use the gong yet.")
+				M.show_message("You may not use the gong yet.")
 				return
 			if(ActionLock("enchanted"))
 				var/map_object
@@ -68,21 +66,21 @@ obj
 					map2
 				if(!map) return
 
-				for(var/mob/M in world)
-					if(M.z != map.z)
-						map2 = MapObject(M.z)
+				for(var/mob/N in world)
+					if(N.z != map.z)
+						map2 = MapObject(N.z)
 						if(!map2 || map2.kingdom != map.kingdom) continue
 
-					var/t = dir2text(get_dir(locate(M.x, M.y, src.z), src))
+					var/t = dir2text(get_dir(locate(N.x, N.y, src.z), src))
 					. = "\icon[src] You hear the sound of a gong coming from "
 					if(t)
 						. += "the [t]"
-						if(M.z != src.z) . += " and [MapLayer(M.z) > MapLayer(src.z) ? "above" : "beneath"] you."
-					else if(M.z != src.z)
-						. += "the ground [MapLayer(M.z) > MapLayer(src.z) ? "above you" : "beneath your feet"]."
+						if(N.z != src.z) . += " and [MapLayer(N.z) > MapLayer(src.z) ? "above" : "beneath"] you."
+					else if(N.z != src.z)
+						. += "the ground [MapLayer(N.z) > MapLayer(src.z) ? "above you" : "beneath your feet"]."
 					else . += "your own position."
-					M << .
-					M << sound('sounds/gong.ogg')
+					N << .
+					N << sound('sounds/gong.ogg')
 			else
 				var
 					turf
@@ -94,19 +92,19 @@ obj
 				if(map2) T2 = map2.z
 				if(!T || !T2) return
 
-				for(var/mob/M in range(20, T))
-					var/t = dir2text(get_dir(M, src))
-					M << "\icon[src] You hear the sound of a gong coming from [t ? "the [t]" : "your own position"]."
-					M << sound('sounds/gong.ogg')
-				for(var/mob/M in range(10, T2))
-					var/t = dir2text(get_dir(M, src))
+				for(var/mob/N in range(20, T))
+					var/t = dir2text(get_dir(N, src))
+					N << "\icon[src] You hear the sound of a gong coming from [t ? "the [t]" : "your own position"]."
+					N << sound('sounds/gong.ogg')
+				for(var/mob/N in range(10, T2))
+					var/t = dir2text(get_dir(N, src))
 					. = "\icon[src] You hear the sound of a gong coming from "
 					if(t)
 						. += "the [t] and [MapLayer(T2.z) > MapLayer(T.z) ? "above" : "beneath"] you."
 					else
 						. += "the ground [MapLayer(T2.z) > MapLayer(T.z) ? "above you" : "beneath your feet"]."
-					M << .
-					M << sound('sounds/gong.ogg')
+					N << .
+					N << sound('sounds/gong.ogg')
 		proc
 			enchant()
 				var/time = rand(900, 2400)
@@ -193,7 +191,7 @@ obj
 						mob/M = A
 						turf/T
 					if(istype(M)) T = M.old_loc
-					if(!T) T = locate(98, 107, worldz) //Bovinia peasant village
+					if(!T) T = locate(98, 107, 3) //Bovinia peasant village
 					src.target = T
 					return ..()
 				else if(ActionLock("enchanted"))
@@ -206,7 +204,7 @@ obj
 						target = O.loc
 					else
 						target = null
-				else target = locate(98, 107, worldz) //Bovinia peasant village
+				else target = locate(98, 107, 3) //Bovinia peasant village
 				return ..()
 	falsewall
 		density = 1
@@ -217,20 +215,20 @@ obj
 			operating = 0
 			buildinghealth = 1
 			family_name
-		DblClick()
+		attack_hand(mob/M)
 			. = ..()
-			if(!(src in range(1, usr))) return
+
 			if(!density)
-				if(!(usr.ckey in known)) known += usr.ckey
-				usr.show_message("<tt>The wall slides shut.</tt>")
+				if(!(M.ckey in known)) known += M.ckey
+				M.show_message("<tt>The wall slides shut.</tt>")
 				close()
 			else
-				if((usr.ckey in known) || (usr.family && usr.family.name == src.family_name) || usr.key == building_owner || prob(5))
-					usr.show_message("<tt>The wall slides open[(usr.ckey in known) ? "." :"!"]</tt>")
-					if(!(usr.ckey in known)) known += usr.ckey
+				if((M.ckey in known) || M.key == building_owner || prob(5))
+					M.show_message("<tt>The wall slides open[(M.ckey in known) ? "." :"!"]</tt>")
+					if(!(M.ckey in known)) known += M.ckey
 					open()
 				else
-					usr.show_message("<tt>You push the wall but nothing happens!</tt>")
+					M.show_message("<tt>You push the wall but nothing happens!</tt>")
 		proc
 			open()
 			close()
@@ -242,18 +240,15 @@ obj
 				. = ..()
 				if(buildinghealth == 1)
 					buildinghealth = rand(10,15)
-			DblClick()
-				if(usr.shackled==1) return
-				if(get_dist(src,usr) <= 1)
-					if(buildinghealth >= 1)
-						if(usr.inHand(/item/weapon/axe))
-							if(buildinghealth >= 1)
-								hearers(usr) <<"[usr] cuts the [src]"
-								buildinghealth-=1
-							if(buildinghealth == 0)
-								hearers(usr) <<"[usr] smashs the [src] down"
-								Move(null, forced = 1)
-				..()
+			attack_hand(mob/M)
+				if(M.inHand(/item/weapon/axe))
+					if(ActionLock("Destroy", 4)) return
+					if(--buildinghealth > 0)
+						send_message(hearers(M), "<tt>[M.name] chops the wood wall with [M.gender == FEMALE ? "her":"his"] axe!</tt>", 1)
+					else
+						send_message(hearers(M), "<tt>[M.name] cuts the wood wall down!</tt>", 1)
+						Move(null, forced = 1)
+				else return ..()
 			open()
 				if(operating) return
 				operating = 1
@@ -279,18 +274,15 @@ obj
 			New()
 				. = ..()
 				if(buildinghealth == 1) buildinghealth = rand(10,15)
-			DblClick()
-				if(usr.shackled==1) return
-				if(get_dist(src,usr) <= 1)
-					if(buildinghealth >= 1)
-						if(usr.inHand(/item/weapon/sledgehammer))
-							if(buildinghealth >= 1)
-								hearers(usr) <<"[usr] hits the [src] with his Sledgehammer"
-								buildinghealth-=1
-							if(buildinghealth == 0)
-								hearers(usr) <<"[usr] smashs the [src] down"
-								Move(null, forced = 1)
-				..()
+			attack_hand(mob/M)
+				if(M.inHand(/item/weapon/sledgehammer))
+					if(ActionLock("Destroy", 4)) return
+					if(--buildinghealth > 0)
+						send_message(hearers(M), "<tt>[M.name] hits the stone wall with [M.gender == FEMALE ? "her":"his"] sledgehammer!</tt>", 1)
+					else
+						send_message(hearers(M), "<tt>[M.name] smashes the stone wall down!</tt>", 1)
+						Move(null, forced = 1)
+				else return ..()
 			open()
 				if(operating) return
 				operating = 1
@@ -381,19 +373,15 @@ obj
 				M.Move(T, forced = 1)
 		royal_stairs
 			icon_state="royal stairs1"
-		DblClick()
-			//if(usr.z==start_z+1) return
-			if(usr.shackled==1) return
-			if(get_dist(src,usr) <= 1)
-				if(buildinghealth >= 1)
-					if(usr.inHand(/item/weapon/sledgehammer))
-						if(buildinghealth >= 1)
-							hearers(usr) <<"[usr] hits the [src] with his Sledgehammer"
-							buildinghealth-=1
-						if(buildinghealth == 0)
-							hearers(usr) <<"[usr] smashs the [src] down"
-							del src
-			..()
+		attack_hand(mob/M)
+			if(M.inHand(/item/weapon/sledgehammer))
+				if(ActionLock("Destroy", 4)) return
+				if(--buildinghealth > 0)
+					send_message(hearers(M), "<tt>[M.name] hits the [lowertext(initial(name))] with [M.gender == FEMALE ? "her":"his"] sledgehammer!</tt>", 1)
+				else
+					send_message(hearers(M), "<tt>[M.name] smashes the [lowertext(initial(name))] down!</tt>", 1)
+					Move(null, forced = 1)
+			else return ..()
 	fire
 		icon_state = "fire"
 		anchored = 1
@@ -431,7 +419,7 @@ obj
 			//misc.
 			if(istype(I, /item/misc/key_mold) || istype(I, /item/misc/key)) del I
 			else if(istype(I, /item/misc/wood))
-				usr.contents += new/item/weapon/torch
+				usr.contents += new/item/weapon/torch(usr)
 			else if(istype(I, /item/misc/stone))
 				usr.contents += new/item/misc/molten_stone
 			else if(istype(I, /item/misc/ores/gold_ore))
@@ -517,89 +505,32 @@ obj
 		density = 1
 		anchored = 1
 		attack_hand(mob/M)
-			if(!books || !books.len)
-				books = null
+			var/list/L = admin.GetBooks()
+			if(!L || !L.len)
 				alert(M, "There are no books!", "Bookcase")
 				return
-			var/item/misc/book/I = input(M, "Select a book to grab. The book will be duplicated in your inventory.", "Bookcase") as null|anything in books
-			if((M in range(1, src)) && !M.restrained() && I)
-				I = books[I]
-				M.contents += I.duplicate()
+			var/title = input(M, "Select a book to grab. The book will be duplicated in your inventory.", "Bookcase") as null|anything in L
+			if((M in range(1, src)) && !M.restrained() && title)
+				var/item/misc/book/I = admin.GetBook(title)
+				if(I)
+					if(!settings["use_mysql"]) I = I.duplicate()
+					M.contents += I
 		MouseDropped(item/misc/book/I)
 			if((usr in range(1, src)) && istype(I) && (I in usr.contents))
-				if(books && books.len && (I.name in books))
+				if(admin.GetBook(I.name))
 					alert(usr, "There is already a book with that name in the bookcase. If you wish to overwrite it, please request a GM to unlock it.")
 					return
 				if((usr in range(1, src)) && istype(I) && (I in usr.contents))
-					if(!books) books = new/list()
-					var/item/misc/book/B = I.duplicate()
-					B.updated = world.realtime
-					B.approved = usr && usr.client && usr.client.admin ? 1 : 0
-					B.author = usr.key
-					books[I.name] = B
-					if(B.approved)
-						usr.medal_Award("Member Of The Bovinia Book Club")
-					spawn(3) B.Move(null, forced = 1) //the spawn() call here avoids a nasty case where the book is actually NOT destroyed
-					del I
+					admin.StoreBook(I)
+					//if(I.approved) usr.medal_Award("Member Of The Bovinia Book Club")
+					//spawn(3) B.Move(null, forced = 1) //the spawn() call here avoids a nasty case where the book is actually NOT destroyed
+					//del I
 			else return ..()
 		large
 			icon_state = "bookcasel"
 			New()
 				. = ..()
 				overlays += image(icon = 'icons/Turfs.dmi', icon_state = "bookcasel", dir = NORTH, pixel_y = 32, layer = FLY_LAYER)
-	trekdoor
-		icon = 'icons/Turfs.dmi'
-		icon_state = "trekdoor"
-		density = 1
-		opacity = 0
-		anchored = 1
-		var
-			tmp/operating = 0
-			list/keys = list("androidlore")
-		proc
-			open()
-				if(operating) return
-				operating = 1
-				icon_state = "trekdoor-open"
-				flick("trekdoor-opening", src)
-				//opacity = 0
-				sleep(7)
-				density = 0
-				operating = 0
-			close()
-				if(operating) return
-				operating = 1
-				icon_state = "trekdoor"
-				flick("trekdoor-closing", src)
-				density = 1
-				sleep(7)
-				//opacity = 1
-				operating = 0
-		verb
-			add_key(var/key as text)
-				set hidden = 1
-				set src in range(1, usr)
-				if(!usr || !usr.client || !usr.client.admin || usr.client.admin.rank != "Developer") return
-				if(!keys) keys = new/list()
-				keys += key
-			remove_key(var/key in keys)
-				set hidden = 1
-				set src in range(1, usr)
-				if(!usr || !usr.client || !usr.client.admin || usr.client.admin.rank != "Developer") return
-				keys -= key
-				if(!keys.len) keys = null
-		Click(location, control, params)
-			if(!(usr in range(1, src)) || !density) return ..()
-			params = params2list(params)
-			if(keys && !(usr.ckey in keys))
-				if(!params["ctrl"] || !(usr && usr.client && usr.client.admin && usr.client.admin.rank >= 10))
-					play_sound(src, range(src), sound('sounds/doorbell.ogg'))
-					return
-			play_sound(src, range(src), sound('sounds/dooropen.ogg'))
-			open()
-			spawn(40)
-				play_sound(src, range(src), sound('sounds/dooropen.ogg'))
-				close()
 	sp_start
 		name = ""
 		icon = 'icons/Cow.dmi'

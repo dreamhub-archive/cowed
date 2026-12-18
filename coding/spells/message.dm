@@ -33,7 +33,7 @@ spell_component/message
 				spawn(distance * 5)
 					T.show_message("\blue <b>The Message spell of [M.name] reaches you:</b> [msg]")
 					send_message(ohearers(T), "\blue <b>The Message spell of [M.name] has reached [T.name]:</b> [msg]", 1)
-					chat_log << "\[[time2text(world.realtime, "DD.MM.YY hh:mm:ss")]\] [M] - [M.key] Magical Message ([T.key]): [msg]<br />"
+					admin.AddChatLog(T.key, T.name, "Magical message from [M.name]/[M.key]: \"[msg]\"", "event")
 
 spell/message
 	name = "Message"

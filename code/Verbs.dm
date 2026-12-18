@@ -1,6 +1,7 @@
 mob
 	startingverb/verb
 		unlegshackle(mob/M in orange(1))
+			if(M.CheckGhost()) return
 			if(M.legshackled == 0)
 				usr.show_message("[M] is not leg shackled.")
 			else
@@ -11,6 +12,7 @@ mob
 				M.UpdateClothing()
 				usr.contents += new/item/misc/legshackles
 		unshackle(mob/M in orange(1))
+			if(M.CheckGhost()) return
 			if(M.shackled == 0)
 				usr.show_message("[M] is not shackled.")
 			else

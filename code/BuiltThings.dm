@@ -6,24 +6,20 @@ obj
 		anchored=1
 		var/Message=""
 		var/buildinghealth = 10
+		attack_hand(mob/M)
+			if(M.inHand(/item/weapon/axe))
+				if(ActionLock("Destroy", 4)) return
+				if(--buildinghealth > 0)
+					send_message(hearers(M), "<tt>[M.name] chops the sign with [M.gender == FEMALE ? "her":"his"] axe!</tt>", 1)
+				else
+					send_message(hearers(M), "<tt>[M.name] cuts the sign down!</tt>", 1)
+					Move(null, forced = 1)
 		DblClick()
-			if(usr.z==1) return
-			if(usr.shackled==1) return
-			if(get_dist(src,usr) <= 1)
-				if(buildinghealth >= 1)
-					if(usr.inHand(/item/weapon/axe))
-						if(buildinghealth >= 1)
-							hearers(usr) <<"[usr] chops the [src]"
-							buildinghealth-=1
-						if(buildinghealth == 0)
-							hearers(usr) <<"[usr] cuts the [src] down"
-							del src
-						return
+			if(get_dist(src,usr) <= 1 && usr.inHand(/item/weapon/axe)) return ..()
 			usr << output(null, "sign.output")
 			winset(usr, "sign", "title=\"[src.name]\"")
 			winshow(usr, "sign")
 			usr << output(censorText(src.Message), "sign.output")
-			..()
 		verb
 			Engrave()
 				set src in view(1)
@@ -41,24 +37,20 @@ obj
 		anchored=1
 		var/Message=""
 		var/buildinghealth = 10
+		attack_hand(mob/M)
+			if(M.inHand(/item/weapon/sledgehammer))
+				if(ActionLock("Destroy", 4)) return
+				if(--buildinghealth > 0)
+					send_message(hearers(M), "<tt>[M.name] hits the gravestone with his sledgehammer!</tt>", 1)
+				else
+					send_message(hearers(M), "<tt>[M.name] smashes the gravestone down!</tt>", 1)
+					Move(null, forced = 1)
 		DblClick()
-			if(usr.z==1) return
-			if(usr.shackled==1) return
-			if(get_dist(src,usr) <= 1)
-				if(buildinghealth >= 1)
-					if(usr.inHand(/item/weapon/sledgehammer))
-						if(buildinghealth >= 1)
-							hearers(usr) <<"[usr] hits the [src] with his Sledgehammer"
-							buildinghealth-=1
-						if(buildinghealth == 0)
-							hearers(usr) <<"[usr] smashs the [src] down"
-							del src
-						return
+			if(get_dist(src,usr) <= 1 && usr.inHand(/item/weapon/sledgehammer)) return ..()
 			usr << output(null, "sign.output")
 			winset(usr, "sign", "title=\"[src.name]\"")
 			winshow(usr, "sign")
 			usr << output(censorText(src.Message), "sign.output")
-			..()
 		verb
 			Engrave()
 				set src in view(1)
@@ -76,25 +68,19 @@ turf
 		Enter(atom/movable/A)
 			if(istype(A, /projectile) || istype(A, /obj/cannonball)) return 1
 			return ..()
-		DblClick()
-			if(!isturf(usr.loc)) return
-			if(usr.z==1) return
-			if(usr.shackled==1) return
-			if(get_dist(src,usr) <= 1)
-				if(buildinghealth >= 1)
-					if(usr.inHand(/item/weapon/axe))
-						if(buildinghealth >= 1)
-							hearers(usr) <<"[usr] chops the [src]"
-							buildinghealth-=1
-						if(buildinghealth == 0)
-							hearers(usr) <<"[usr] cuts the [src] down"
-							var/z = src.z
-							src.Destroy()
-							if(MapLayer(z) <= 0)
-								new/turf/path(locate(src.x,src.y,src.z))
-							else
-								new/turf/sky(locate(src.x,src.y,src.z))
-			..()
+		attack_hand(mob/M)
+			if(M.inHand(/item/weapon/axe))
+				if(ActionLock("Destroy", 4)) return
+				if(--buildinghealth > 0)
+					send_message(hearers(M), "<tt>[M.name] chops the [lowertext(initial(name))] with [M.gender == FEMALE ? "her":"his"] axe!</tt>", 1)
+				else
+					send_message(hearers(M), "<tt>[M.name] smashes the [lowertext(initial(name))] down!</tt>", 1)
+					var/turf/T = src
+					src.Destroy()
+
+					if(MapLayer(T.z) <= 0) new/turf/path(T)
+					else new/turf/sky(T)
+			else return ..()
 		north
 			icon_state = "table"
 			dir = NORTH
@@ -140,19 +126,15 @@ obj
 		icon_state = "table"
 		density = 1
 		var/buildinghealth = 5
-		DblClick()
-			if(usr.z==1) return
-			if(usr.shackled==1) return
-			if(get_dist(src,usr) <= 1)
-				if(buildinghealth >= 1)
-					if(usr.inHand(/item/weapon/axe))
-						if(buildinghealth >= 1)
-							hearers(usr) <<"[usr] chops the [src]"
-							buildinghealth-=1
-						if(buildinghealth == 0)
-							hearers(usr) <<"[usr] cuts the [src] down"
-							del src
-			..()
+		attack_hand(mob/M)
+			if(M.inHand(/item/weapon/axe))
+				if(ActionLock("Destroy", 4)) return
+				if(--buildinghealth > 0)
+					send_message(hearers(M), "<tt>[M.name] chops the [lowertext(initial(name))] with [M.gender == FEMALE ? "her":"his"] axe!</tt>", 1)
+				else
+					send_message(hearers(M), "<tt>[M.name] smashes the [lowertext(initial(name))] down!</tt>", 1)
+					Move(null, forced = 1)
+			else return ..()
 		north
 			icon_state = "table"
 			dir = NORTH
@@ -198,19 +180,15 @@ obj
 		name = "chair"
 		anchored = 0
 		var/buildinghealth = 5
-		DblClick()
-			if(usr.z==1) return
-			if(usr.shackled==1) return
-			if(get_dist(src,usr) <= 1)
-				if(buildinghealth >= 1)
-					if(usr.inHand(/item/weapon/axe))
-						if(buildinghealth >= 1)
-							hearers(usr) <<"[usr] chops the [src]"
-							buildinghealth-=1
-						if(buildinghealth == 0)
-							hearers(usr) <<"[usr] cuts the [src] down"
-							del src
-			..()
+		attack_hand(mob/M)
+			if(M.inHand(/item/weapon/axe))
+				if(ActionLock("Destroy", 4)) return
+				if(--buildinghealth > 0)
+					send_message(hearers(M), "<tt>[M.name] chops the [lowertext(initial(name))] with [M.gender == FEMALE ? "her":"his"] axe!</tt>", 1)
+				else
+					send_message(hearers(M), "<tt>[M.name] smashes the [lowertext(initial(name))] down!</tt>", 1)
+					Move(null, forced = 1)
+			else return ..()
 		verb/rotate()
 			set src in view(1)
 			if(usr.restrained()) return
@@ -240,25 +218,19 @@ turf
 		Destroy()
 			. = ..()
 			refresh_sky(src)
-		DblClick()
-			if(!isturf(usr.loc)) return
-			if(usr.shackled==1) return
-			if(usr.z==1) return
-			if(get_dist(src,usr) <= 1)
-				if(buildinghealth >= 1)
-					if(usr.inHand(/item/weapon/axe))
-						if(buildinghealth >= 1)
-							hearers(usr) <<"[usr] cuts the [src]"
-							buildinghealth-=1
-						if(buildinghealth == 0)
-							hearers(usr) <<"[usr] smashs the [src] down"
-							var/z = src.z
-							src.Destroy()
-							if(MapLayer(z) <= 0)
-								new/turf/path(locate(src.x,src.y,src.z))
-							else
-								new/turf/sky(locate(src.x,src.y,src.z))
-			..()
+		attack_hand(mob/M)
+			if(M.inHand(/item/weapon/axe))
+				if(ActionLock("Destroy", 4)) return
+				if(--buildinghealth > 0)
+					send_message(hearers(M), "<tt>[M.name] chops the [lowertext(initial(name))] with [M.gender == FEMALE ? "her":"his"] axe!</tt>", 1)
+				else
+					send_message(hearers(M), "<tt>[M.name] smashes the [lowertext(initial(name))] down!</tt>", 1)
+					var/turf/T = src
+					src.Destroy()
+
+					if(MapLayer(T.z) <= 0) new/turf/path(T)
+					else new/turf/sky(T)
+			else return ..()
 
 		icon = 'icons/wood.dmi'
 /*		staircase
@@ -289,10 +261,9 @@ turf
 			icon_state = "wall"
 			density=1
 			opacity=1
-			DblClick()
+			attack_hand(mob/M)
 				. = ..()
-				if(!(src in range(1, usr))) return
-				usr.show_message("<tt>You push the wall but nothing happens!</tt>")
+				if(!M.inHand(/item/weapon/axe)) usr.show_message("<tt>You push the wall but nothing happens!</tt>")
 		wood_door
 			var
 				keyslot
@@ -341,6 +312,7 @@ turf
 			density=1
 			opacity=1
 			attack_hand(mob/M)
+				if(M.inHand(/item/weapon/axe)) return ..()
 				if(locked == 1)
 					M.show_message("It's locked!")
 					return
@@ -362,23 +334,19 @@ turf
 		rope_bridge
 			buildinghealth=5
 			icon_state="bridge"
-			DblClick()
-				if(!isturf(usr.loc)) return
-				if(usr.shackled==1) return
-				if(get_dist(src,usr) <= 1)
-					if(buildinghealth >= 1)
-						if(usr.inHand(/item/weapon/axe))
-							if(buildinghealth >= 1)
-								hearers(usr) <<"[usr] cuts the [src]"
-								buildinghealth-=1
-							if(buildinghealth == 0)
-								hearers(usr) <<"[usr] smashs the [src] down"
-								var/z = src.z
-								src.Destroy()
-								if(MapLayer(z) <= 0)
-									new/turf/water(locate(src.x,src.y,src.z))
-								else
-									new/turf/sky(locate(src.x,src.y,src.z))
+			attack_hand(mob/M)
+				if(M.inHand(/item/weapon/axe))
+					if(ActionLock("Destroy", 4)) return
+					if(--buildinghealth > 0)
+						send_message(hearers(M), "<tt>[M.name] chops the [lowertext(initial(name))] with [M.gender == FEMALE ? "her":"his"] axe!</tt>", 1)
+					else
+						send_message(hearers(M), "<tt>[M.name] smashes the [lowertext(initial(name))] down!</tt>", 1)
+						var/turf/T = src
+						src.Destroy()
+
+						if(MapLayer(T.z) <= 0) new/turf/water(T)
+						else new/turf/sky(T)
+				else return ..()
 
 	stone
 		var/buildinghealth = 1
@@ -390,50 +358,41 @@ turf
 		Destroy()
 			. = ..()
 			refresh_sky(src)
-		DblClick()
-			if(!isturf(usr.loc)) return
-			if(usr.z==1) return
-			if(usr.shackled==1) return
-			if(get_dist(src,usr) <= 1)
-				if(buildinghealth >= 1)
-					if(usr.inHand(/item/weapon/sledgehammer))
-						if(buildinghealth >= 1)
-							hearers(usr) <<"[usr] hits the [src] with his Sledgehammer"
-							buildinghealth-=1
-						if(buildinghealth == 0)
-							hearers(usr) <<"[usr] smashs the [src] down"
-							var/z = src.z
-							src.Destroy()
-							if(MapLayer(z) <= 0)
-								new/turf/path(locate(src.x,src.y,src.z))
-							else
-								new/turf/sky(locate(src.x,src.y,src.z))
-			..()
+		attack_hand(mob/M)
+			if(M.inHand(/item/weapon/sledgehammer))
+				if(ActionLock("Destroy", 4)) return
+				if(--buildinghealth > 0)
+					send_message(hearers(M), "<tt>[M.name] hits the [lowertext(initial(name))] with [M.gender == FEMALE ? "her":"his"] sledgehammer!</tt>", 1)
+				else
+					send_message(hearers(M), "<tt>[M.name] smashes the [lowertext(initial(name))] down!</tt>", 1)
+					var/turf/T = src
+					src.Destroy()
+
+					if(MapLayer(T.z) <= 0) new/turf/path(T)
+					else new/turf/sky(T)
+			else return ..()
 		icon='icons/stone.dmi'
 		stone_wall
 			icon_state = "stone wall"
 			density = 1
 			opacity = 1
-			DblClick()
-				. = ..()
-				if(!(src in range(1, usr))) return
+			attack_hand(mob/M)
+				if(M.inHand(/item/weapon/sledgehammer)) return ..()
 				usr.show_message("<tt>You push the wall but nothing happens!</tt>")
 		stained_glass_window
 			var/hits = 0
 			icon_state = "stwindow"
 			density = 1
-			DblClick()
-				if(usr.shackled==1) return
-				if(get_dist(src,usr) <= 1)
-					if(src.icon_state == "stwindow")
-						if(hits <= 4)
-							hearers() << "[usr] hits the stained glass window!"
-							hits += 1
-						else
-							hearers() << "[usr] shatters the stained glass window!"
-							src.icon_state = "stwindows"
-							src.name = "stone wall"
-				..()
+			attack_hand(mob/M)
+				if(icon_state != "stwindows" && M.inHand(/item/weapon/sledgehammer))
+					if(ActionLock("Destroy", 4)) return
+					if(--buildinghealth > 0)
+						send_message(hearers(M), "<tt>[M.name] hits the [lowertext(initial(name))] with [M.gender == FEMALE ? "her":"his"] sledgehammer!</tt>", 1)
+					else
+						send_message(hearers(M), "<tt>[M.name] smashes the [lowertext(initial(name))]!</tt>", 1)
+						icon_state = "stwindows"
+						name = "shattered window"
+				else return ..()
 		stone_floor
 			buildinghealth = 2
 			icon_state = "stone floor8"
@@ -516,6 +475,7 @@ turf
 			density=1
 			opacity=1
 			attack_hand(mob/M)
+				if(M.inHand(/item/weapon/sledgehammer)) return ..()
 				if(locked == 1)
 					M.show_message("It's locked!")
 					return
@@ -568,34 +528,28 @@ obj
 			icon_state = "fence close"
 			density=1
 			buildinghealth=4
-			Click()
-				if(usr.shackled==1) return
-				if(get_dist(src,usr) <= 1)
-					if(icon_state == "fence open")
-						icon_state = "fence close"
-						density=1
-					else
-						icon_state = "fence open"
-						density=0
-				..()
+			attack_hand(mob/M)
+				if(M.inHand(/item/weapon/axe)) return ..()
+				if(icon_state == "fence open")
+					icon_state = "fence close"
+					density=1
+				else
+					icon_state = "fence open"
+					density=0
 		var/buildinghealth = 1
 		New()
 			..()
 			if(buildinghealth == 1)
 				buildinghealth = rand(10,15)
-		DblClick()
-			if(usr.shackled==1) return
-			if(get_dist(src,usr) <= 1)
-				if(buildinghealth >= 1)
-					if(usr.inHand(/item/weapon/axe))
-						if(buildinghealth >= 1)
-							hearers(usr) <<"[usr] cuts the [src]"
-							buildinghealth-=1
-						if(buildinghealth == 0)
-							hearers(usr) <<"[usr] smashs the [src] down"
-							del src
-			..()
-
+		attack_hand(mob/M)
+			if(M.inHand(/item/weapon/axe))
+				if(ActionLock("Destroy", 4)) return
+				if(--buildinghealth > 0)
+					send_message(hearers(M), "<tt>[M.name] cuts the [lowertext(initial(name))] with [M.gender == FEMALE ? "her":"his"] axe!</tt>", 1)
+				else
+					send_message(hearers(M), "<tt>[M.name] chops the [lowertext(initial(name))] down!</tt>", 1)
+					Move(null, forced = 1)
+			else return ..()
 		icon = 'icons/wood.dmi'
 		wood_window_wall
 			icon_state = "none"
@@ -622,6 +576,9 @@ obj
 			icon_state = "wall"
 			density = 1
 			opacity=1
+			attack_hand(mob/M)
+				if(M.inHand(/item/weapon/axe)) return ..()
+				usr.show_message("<tt>You push the wall but nothing happens!</tt>")
 		wood_door
 			var
 				keyslot
@@ -632,6 +589,7 @@ obj
 			density = 1
 			opacity=1
 			attack_hand(mob/M)
+				if(M.inHand(/item/weapon/axe)) return ..()
 				if(locked == 1)
 					M.show_message("It's locked!")
 					return
@@ -659,39 +617,37 @@ obj
 		New()
 			if(buildinghealth == 1)
 				buildinghealth = rand(10,15)
-		DblClick()
-			if(usr.shackled==1) return
-			if(get_dist(src,usr) <= 1)
-				if(buildinghealth >= 1)
-					if(usr.inHand(/item/weapon/sledgehammer))
-						if(buildinghealth >= 1)
-							hearers(usr) <<"[usr] hits the [src] with his Sledgehammer"
-							buildinghealth-=1
-						if(buildinghealth == 0)
-							hearers(usr) <<"[usr] smashs the [src] down"
-							del src
-			..()
+		attack_hand(mob/M)
+			if(M.inHand(/item/weapon/sledgehammer))
+				if(ActionLock("Destroy", 4)) return
+				if(--buildinghealth > 0)
+					send_message(hearers(M), "<tt>[M.name] hits the [lowertext(initial(name))] with [M.gender == FEMALE ? "her":"his"] sledgehammer!</tt>", 1)
+				else
+					send_message(hearers(M), "<tt>[M.name] smashes the [lowertext(initial(name))] down!</tt>", 1)
+					Move(null, forced = 1)
+			else return ..()
 		icon='icons/stone.dmi'
 		stone_wall
 			icon_state = "stone wall"
 			density = 1
 			opacity = 1
+			attack_hand(mob/M)
+				if(M.inHand(/item/weapon/sledgehammer)) return ..()
+				usr.show_message("<tt>You push the wall but nothing happens!</tt>")
 		stained_glass_window
 			var/hits = 0
 			icon_state = "stwindow"
 			density = 1
-			DblClick()
-				if(usr.shackled==1) return
-				if(get_dist(src,usr) <= 1)
-					if(src.icon_state == "stwindow")
-						if(hits <= 4)
-							hearers() << "[usr] hits the stained glass window!"
-							hits += 1
-						else
-							hearers() << "[usr] shatters the stained glass window!"
-							src.icon_state = "stwindows"
-							src.name = "stone wall"
-				..()
+			attack_hand(mob/M)
+				if(icon_state != "stwindows" && M.inHand(/item/weapon/sledgehammer))
+					if(ActionLock("Destroy", 4)) return
+					if(--buildinghealth > 0)
+						send_message(hearers(M), "<tt>[M.name] hits the [lowertext(initial(name))] with [M.gender == FEMALE ? "her":"his"] sledgehammer!</tt>", 1)
+					else
+						send_message(hearers(M), "<tt>[M.name] smashes the [lowertext(initial(name))] down!</tt>", 1)
+						icon_state = "stwindows"
+						name = "shattered window"
+				else return ..()
 		stone_floor
 			buildinghealth = 2
 			icon_state = "stone floor8"
@@ -706,6 +662,7 @@ obj
 			density=1
 			opacity=1
 			attack_hand(mob/M)
+				if(M.inHand(/item/weapon/sledgehammer)) return ..()
 				if(locked == 1)
 					M.show_message("It's locked!")
 					return

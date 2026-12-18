@@ -9,7 +9,8 @@ obj/shackle_ball
 	Move(newloc, newdir, forced = 0)
 		var/turf/old_loc = loc
 		. = ..()
-		if(old_loc.z != loc.z)
+		if(!shackled_person) return .
+		if(old_loc && old_loc.z != loc.z)
 			shackled_person.Move(src.loc, forced = 1)
 			if(prob(20)) shackled_person.weakened = max(shackled_person.weakened, 3)
 		else

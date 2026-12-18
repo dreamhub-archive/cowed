@@ -14,6 +14,8 @@ spell_component/heal
 				M.show_message("<tt>The corpse you selected no longer has a soul bound to it... Spell aborted.</tt>")
 				return 1
 			T.revive()
+			if(M && M.client && M.client.player)
+				M.client.player.ReportMedal("saint")
 	heal
 		name = "Heal"
 		icon_state = "heal"

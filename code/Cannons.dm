@@ -38,18 +38,16 @@ obj/Cannon
 			set src in oview(1)
 			if(usr.shackled==1) return
 			src.dir=turn(src.dir,45)
-	DblClick()
-		if(get_dist(src,usr)>1) return
-		if(src.loadtype=="none") return
-		if(usr.shackled==1) return
-		usr.show_message("<font color=blue>You fire the cannon.")
-		for(var/mob/N in ohearers(usr))
-			N.show_message("<font color=blue>[usr.name] fires the cannon.")
+	attack_hand(mob/M)
+		if(!loadtype || loadtype == "none") return
+		M.show_message("\blue You fire the cannon.")
+		send_message(ohearers(M), "\blue [M.name] fires the cannon.")
+
 		play_sound(src, hearers(src, 15), sound(pick('sounds/cannon/cannon_1.ogg', 'sounds/cannon/cannon_2.ogg', 'sounds/cannon/cannon_3.ogg', 'sounds/cannon/cannon_4.ogg', 'sounds/cannon/cannon_5.ogg', 'sounds/cannon/cannon_6.ogg')), falloff = 3)
-		var/obj/cannonball/C=new(src.loc)
-		C.T=src.loadtype
-		C.dir=src.dir
-		src.loadtype="none"
+		var/obj/cannonball/C = new(src.loc)
+		C.T = src.loadtype
+		C.dir = src.dir
+		src.loadtype = "none"
 obj/cannonball
 	icon='icons/Cannon.dmi'
 	icon_state="ball"

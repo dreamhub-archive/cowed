@@ -59,8 +59,8 @@ game
 				life_time += 10
 				for(var/mob/M in world) M.Life()
 
-				if(!(life_time % 3000))
-					for(var/ban_record/B in bans) B.check_ban()
+				if(!(life_time % 300))
+					admin.FlushLogs()
 
 				if(!(life_time % 200) && Hour != -1)
 					Hour++
@@ -89,7 +89,7 @@ game
 		Start()
 			if(started) return
 			started = 1
-			var/map_object/M = locate("map_[gametype]")
+			var/map_object/M = locate("map_normal")
 			if(M)
 				undergroundz = M.z
 				worldz = M.z + 1

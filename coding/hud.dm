@@ -138,13 +138,13 @@ hud //hud object: contains static screen objects
 					O.icon_state = "[copytext(num2text(round(M.SLEEP),100),O.pposition,O.pposition+1)]"
 
 				else if(O._x == "2:24" && O._y == "-1:24") //deaths
-					O.icon_state = "[copytext("[P ? P.score_deaths : -1]",O.pposition,O.pposition+1)]"
+					O.icon_state = "[copytext("[P ? P.GetVariable("score_deaths") : -1]",O.pposition,O.pposition+1)]"
 				else if(O._x == "9:24" && O._y == "-1:24") //taxes
-					O.icon_state = "[copytext("[P ? P.score_taxes : -1]",O.pposition,O.pposition+1)]"
+					O.icon_state = "[copytext("[P ? P.GetVariable("score_taxes") : -1]",O.pposition,O.pposition+1)]"
 				else if(O._x == "2:24" && O._y == "-1") //royalty
-					O.icon_state = "[copytext("[P ? P.score_royalblood : -1]",O.pposition,O.pposition+1)]"
+					O.icon_state = "[copytext("[P ? P.GetVariable("score_royalblood") : -1]",O.pposition,O.pposition+1)]"
 				else if(O._x == "9:24" && O._y == "-1") //rpp
-					O.icon_state = "[copytext("[P ? P.score_rppoints : -1]",O.pposition,O.pposition+1)]"
+					O.icon_state = "[copytext("[P ? P.GetVariable("score_rppoints") : -1]",O.pposition,O.pposition+1)]"
 
 			M.client.screen -= spell_objects
 			if(M.spells && M.spells.len)

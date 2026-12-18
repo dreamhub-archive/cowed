@@ -59,7 +59,7 @@ npc/school_of_magic
 							T = get_step(src, direction)
 							A = T ? T.loc : null
 							if(!T || !istype(A)) break
-					sleep(rand(5, 10))
+					sleep(rand(10, 15))
 		Move(turf/newloc, newdir, forced = 0)
 			if(forced) return ..()
 			var/mob/M = locate() in newloc
@@ -83,3 +83,4 @@ npc/school_of_magic
 					var/turf/school_of_magic/test1/door/T = locate() in world
 					if(T) M.Move(locate(T.x, T.y - 1, T.z), SOUTH, forced = 1)
 				direction = turn(direction, 180)
+		Life()

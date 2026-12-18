@@ -185,24 +185,6 @@ menu "menu"
 		group = ""
 		is-disabled = false
 		saved-params = "is-checked"
-	elem 
-		name = "Game"
-		command = ""
-		category = ""
-		is-checked = false
-		can-check = false
-		group = ""
-		is-disabled = true
-		saved-params = "is-checked"
-	elem 
-		name = "Family Panel"
-		command = ".familypanel"
-		category = "Game"
-		is-checked = false
-		can-check = false
-		group = ""
-		is-disabled = true
-		saved-params = "is-checked"
 
 
 window "admin"

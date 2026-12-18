@@ -1,15 +1,17 @@
+atom/movable/pixel_step_size = 4
 client
-	preload_rsc = "http://www.cowed.org/rsc_152.zip"
+	preload_rsc = "http://www.cowed.org/downloads/rsc_2.zip"
+	pixel_step_size = 6
 	var
 		list/windows
 		verbose_logout = 1
 		admin_pm/pm
-		admin/admin
+		admin
 		player/player
 		muted = 0
 	New()
-		if(!dta_ckey2key) dta_ckey2key = new/list()
-		if(key && !(ckey in dta_ckey2key)) dta_ckey2key[ckey] = key
+		clients += src
+		global.admin.GetBYONDKey(key) //cache the BYOND key (if we haven't already)
 
 		for(var/client/C)
 			if(C && C.key && C != src && C.computer_id == src.computer_id)
@@ -20,31 +22,27 @@ client
 		if(winexists(src, "adminmenu")) winset(src, "adminmenu", "parent=")
 		CheckAdmin()
 		if(key)
-			for(player in global.admin.players)
-				if(player.ckey == src.ckey) break
+			player = global.admin.GetPlayer(ckey)
 			if(!player)
-				player = new(src)
-				if(!global.admin.players) global.admin.players = new/list()
-				global.admin.players += player
+				player = global.admin.CreatePlayer(src)
+
 			player.Login(src)
 		else return
 
-		if(!admin && max_players != -1)
+		if(!admin && ("max_players" in settings) && settings["max_players"] != -1)
 			var/count = 0
 			for(var/client/C) if(C.key) count++
-			if(count > max_players)
-				if(max_players > 0)
-					send_message(src, "The server has reached its maximum player limit of [max_players] players. Please try again later.", 3)
+			if(count > settings["max_players"])
+				if(settings["max_players"] > 0)
+					send_message(src, "The server has reached its maximum player limit of [settings["max_players"]] players. Please try again later.", 3)
 				else
 					send_message(src, "The server is in maintenance mode. Please try again later.", 3)
 				del src
 				return
 		send_message(src, "http://www.cowed.org/", 3)
 
-		if(player) player.CheckPunishments()
-
 		spawn(6) if(src)
-			if(!(ckey in developers))
+			if(!(ckey in developers) && verbose_logout)
 				send_message(world, "<b>[key] logged in!</b>", 3)
 			world.log << "LOGIN: [key] @ [address] ([computer_id])"
 
@@ -55,8 +53,6 @@ client
 
 		spawn
 			src << browse_rsc('interface/cowed_style.css')
-		spawn
-			CheckFamily()
 
 		for(var/admin_pm/P in admin_pms)
 			if(!P.target && P.name == src.key)
@@ -67,7 +63,9 @@ client
 			pm.showWindow(src)
 			pm.echo("<b>[key]</b> has rejoined the chatroom.")
 	Del()
-		if(admin) admin.Logout(src)
+		clients -= src
+		if(admin)
+			for(var/admin_pm/pm in admin_pms) pm.removeAdmin(src)
 		if(player) player.Logout(src)
 		if(pm) pm.echo("<b>[key]</b> has logged out. Messages will be sent when [gender == FEMALE ? "she" : "he"] logs back in.")
 		if(verbose_logout && !(ckey in developers))
@@ -144,27 +142,6 @@ client
 			//var/family/F = input(usr, "Select a family.") as null|anything in usr.GetFamilies(0)
 			//if(F) F.ShowPanel(usr)
 	proc
-		CheckFamily()
-			verbs -= /family/verb/add_family_member
-			verbs -= /family/verb/remove_family_member
-			verbs -= /family/verb/list_family_members
-			verbs -= /family/verb/show_family_gold
-			verbs -= /family/verb/set_family_gold
-			var/family/F
-			for(F in global.admin.families)
-				if(F.founder == key) break
-			if(F || (ckey in developers))
-				verbs += new/family/verb/add_family_member
-				verbs += new/family/verb/remove_family_member
-
-			if(!F) for(F in global.admin.families)
-				if(key in F.members) break
-			if(F || (ckey in developers))
-				verbs += new/family/verb/list_family_members
-				verbs += new/family/verb/show_family_gold
-
-			if(ckey in developers)
-				verbs += /family/verb/set_family_gold
 		AddWindow(t)
 			if(!windows) windows = new/list()
 			windows += t
@@ -174,7 +151,7 @@ client
 				if(!windows.len) windows = null
 	AllowUpload(filename, filelength)
 		//yes, ckey=="androiddata":if you trust yourself not to upload large files, add yourself
-		if(ckey != "tomeno" && filelength > 1048576) return 0
+		if(ckey != "androiddata" && filelength > 1048576) return 0
 		//if(ckey != "androiddata" && (dd_hassuffix(filename, ".mid") || dd_hassuffix(filename, ".midi"))) return 0
 		return 1
 	MouseDrag(atom/src_object, atom/over_object, turf/src_location, turf/over_location)
@@ -190,12 +167,8 @@ client
 		return map_editor.MouseDrop(src_object, over_object, src_location, over_location)
 	Click(atom/O, location, control, params)
 		if(freeze_players && !admin) return 0
-		if(control == "tardis/popup.lstPlayers" || control == "tardis/popup.lstLandmarks")
-			var/obj/tardis/main_console/C = locate() in range(1, mob)
-			if(C) C.Select(O, mob)
-			return
 		if(control == "admin/viewscreen.lstPlayers")
-			var/obj/admin/computer/viewscreen/C = locate() in range(1, mob)
+			var/admin_viewscreen/C = global.admin.admin_options[usr.ckey]["admin_viewscreen"]
 			if(C) C.Select(O, mob)
 			return
 		if(!map_editor) return ..()
@@ -213,7 +186,7 @@ client
 		if(mob.SLEEP <= 15 && running) running = 0
 		if(mob._c_speed != mob.speed)
 			mob._c_speed = mob.speed
-			mob._speed = (1 / (mob.speed / 100))
+			mob._speed = (1 / (mob.speed / 100)) * 1.3
 		if((running && mob.ActionLock("moving", mob._speed / 1.5)) || (!running && (mob.ActionLock("moving", mob._speed)))) return 0
 		if(running)
 			mob.SLEEP -= 2

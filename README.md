@@ -1,31 +1,23 @@
-# Cowed
+# Cowed — 2021 build (comparison branch)
 
-> **Preserved, not mine.** Someone else wrote this. It is kept here so it
-> does not disappear.
+> **This branch is a comparison aid, not history.** The 2021 build did not
+> derive from the exact tree on `main`. This commit was constructed so the two
+> preserved builds can be diffed against each other, which git cannot otherwise
+> do — they were archived as separate trees with no common ancestor.
 
-This is the publicly released open source code for Cowed from BYOND, coded in
-Dream Maker (DM).
+**See what changed between the two builds:**
+https://github.com/dreamhub-archive/cowed/compare/main...2021-build
 
-A fantasy roleplaying world whose entire population is anthropomorphic cattle. The kingdom is **Bovinia**, characters range from the king on his throne down to a mere peasant, and the puns are relentless and committed: the castle is Cowmalot, the legendary sword is Excowlibur, and an ascended form of the player sprite is kept in the art as `CowAscended.dmi`.
+`main` holds the 2014 snapshot — the fuller build, 135 source files and five
+maps. This branch holds the 2021 rebuild: fewer maps, a reorganised codebase,
+and MySQL-backed persistence in place of BYOND's save files.
 
-Underneath the jokes it is played straight. Social rank is the spine of the game — players belong to families, hold rank within a kingdom, and take a class a kingdom can ban outright. Survival runs beneath that: characters grow crops from seed, eat to stave off hunger, mine gold, raise buildings that persist in the world, and contend with wild animals and magic. There is a full spell system, the map runs under dynamic area lighting, and the world spans five maps including Bovinia itself, a kingdoms map and a peasants map.
+Because the trees were reorganised (`code/` became `coding/`, with a separate
+`alog_src/` for admin logging), the diff reports much of the project as removed
+and re-added. That reflects the reorganisation, not deletion of the game.
 
-And, among the props, a TARDIS.
+The 2021 build is also published in its own right, with its own description and
+README, at https://github.com/dreamhub-archive/cowed-2021
 
-| | |
-|---|---|
-| **Developer** | not recorded — the source names no author |
-| **Opens with** | `Cowed.dme` in DreamMaker |
-| **Contents** | 135 source files · 5 maps · 90 icon sheets · 81 sounds |
-
-**Browse it with sprite previews and in-page file viewing:**
+**Browse either with sprite previews:**
 https://archive.atomixentertainment.org/cowed
-
-> **2 chat log files held back.** This project was archived with
-> its server's own player conversation logs. Those are other people's
-> conversations rather than source code, so they are not published here.
-> Everything the game is built from is.
-
-Development ceased and the game was archived; the server at `cowed.org` is long gone.
-
-If a game is yours and you want credit added, reach out through the site above.

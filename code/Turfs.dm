@@ -52,7 +52,7 @@ obj/Fireball
 			M.checkdead(M)
 			hud_main.UpdateHUD(M)
 			M<<"<font color=red><b>Ouch! Fireballs!"
-			chat_log << "\<<font color=\"red\">[time2text(world.realtime, "DD.MM.YY hh:mm:ss")]\> [M] has been hit by Fireball!</font><br />"
+			admin.AddChatLog(M.key, M.name, "Hit by a fireball.", "event")
 			del src
 obj/Iceball
 	icon='icons/Turfs.dmi'
@@ -73,7 +73,7 @@ obj/Iceball
 			M.checkdead(M)
 			hud_main.UpdateHUD(M)
 			M<<"<font color=red><b>Ouch! Iceballs!"
-			chat_log << "\<<font color=\"red\">[time2text(world.realtime, "DD.MM.YY hh:mm:ss")]\> [M] has been hit by Iceball!</font><br />"
+			admin.AddChatLog(M.key, M.name, "Hit by an iceball.", "event")
 			del src
 obj/Electrozap
 	icon='icons/Turfs.dmi'
@@ -95,7 +95,7 @@ obj/Electrozap
 			M.stunned = max(M.stunned, 10)
 			hud_main.UpdateHUD(M)
 			M<<"<font color=red><b>Ouch! Electricity!"
-			chat_log << "\<<font color=\"red\">[time2text(world.realtime, "DD.MM.YY hh:mm:ss")]\> [M] has been hit by Electrozap!</font><br />"
+			admin.AddChatLog(M.key, M.name, "Hit by a zap blast.", "event")
 			del src
 
 proc/getspins(var/icon/i)
@@ -122,56 +122,17 @@ mob
 		atom/movable/whopull
 
 mob/var/rolling = 0
-var/bridge = "closed"
 obj
 	seeded_soil
 		icon_state="seeded soil"
 		anchored = 1
-		DblClick()
-			if(usr.shackled==1) return
-			if(get_dist(src,usr)<=1)
-				if(usr.inHand(/item/weapon/shovel))
-					if(usr.movable==0)
-						usr.movable=1
-						hearers()<<"<small>[usr] starts to dig up the soil."
-						sleep(20)
-						hearers()<<"<small>[usr] digs up the soil."
-						new/turf/path(locate(src.x,src.y,src.z))
-						usr.movable=0
-						del src
-			..()
-obj
-	lever
-		anchored=1
-		density=1
-		icon = 'icons/bridge and lever.dmi'
-		icon_state = "leverup"
-		name = "Lever"
-		DblClick()
-			if(usr.shackled==1) return
-			if(get_dist(src,usr) <= 1)
-				if(icon_state == "leverup")
-					bridge = "closed"
-					icon_state = "leverdown"
-				else if(icon_state == "leverdown")
-					bridge = "open"
-					icon_state = "leverup"
-			..()
-var/bridgel = "closed"
-obj
-	leverl
-		anchored=1
-		density=1
-		icon = 'icons/bridge and lever.dmi'
-		icon_state = "leverup"
-		name = "Lever"
-		DblClick()
-			if(usr.shackled==1) return
-			if(usr in range(src,1))
-				if(icon_state == "leverup")
-					bridgel = "closed"
-					icon_state = "leverdown"
-				else if(icon_state == "leverdown")
-					bridgel = "open"
-					icon_state = "leverup"
-			..()
+		attack_hand(mob/M)
+			if(M.inHand(/item/weapon/shovel))
+				var/count = M.moveCount
+				send_message(hearers(M), "<small>[M.name] starts to dig up the soil.</small>", 1)
+				spawn(20)
+					if(M.moveCount != count) return
+					send_message(hearers(M), "<small>[M.name] digs up the soil.</small>", 1)
+					new/turf/path(loc)
+					Move(null, forced = 1)
+			else return ..()

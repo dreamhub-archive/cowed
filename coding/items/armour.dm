@@ -1,6 +1,7 @@
 item/armour
 	icon = 'icons/mob.dmi'
 	var
+//		color //in RGB
 		overlay_pixel_x = 0
 		overlay_pixel_y = 0
 	body
@@ -32,45 +33,9 @@ item/armour
 				if (!icon) del src
 				icon_state = input("Icon state") as text|null
 				armour = (input("Armour") as num|null) || armour
-		treksuit
-			name = "Administrator's Uniform"
-			icon_state = "trekcadet"
-			armour = 20
-			var/min_rank = 0
-			Click()
-				update()
-				if((src in usr.contents) && !usr.rolling && !usr.shackled && !usr.selectedSpellComponent)
-					if(!usr || !usr.client || !usr.client.admin)
-						usr.show_message("<tt>You can't wear this! It's so out of fashion for you! And those colours, they don't really fit, now do they?</tt>")
-						return
-				. = ..()
-			proc
-				update()
-					var/mob/M = loc
-					if(!istype(M) || !M.client || !M.client.admin) return
-					var/rank = M.client.admin.rank
-					if(rank == "Developer") //admiral
-						icon_state = "trekadmiral"
-						min_rank = 8
-					else if(rank == "Council") //captain
-						icon_state = "trekcaptain"
-						min_rank = 7
-					else if(rank == "Head Moderator")
-						icon_state = "trekcmdr"
-						min_rank = 6
-					else if(rank == "GM")
-						icon_state = "trekltcmdr"
-						min_rank = 5
-					else if(rank == "Support")
-						icon_state = "trekyellow"
-						min_rank = 3
-					else if(rank == "Spy")
-						icon_state = "trekblue"
-						min_rank = 2
-					else
-						icon_state = "trekcadet"
-						min_rank = 0
-					M.UpdateClothing()
+		necromancer
+			name = "Necromancer's Robe"
+			icon_state = "necromancer"
 		heavysuit
 			name = "The Heavy's Suit"
 			icon_state = "heavysuit"
