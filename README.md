@@ -19,7 +19,7 @@ And, among the props, a TARDIS.
 | **Contents** | 135 source files · 5 maps · 90 icon sheets · 81 sounds |
 
 **Browse it with sprite previews and in-page file viewing:**
-https://archive.atomixentertainment.org/cowed
+https://atomixentertainment.org/cowed
 
 > **2 chat log files held back.** This project was archived with
 > its server's own player conversation logs. Those are other people's
